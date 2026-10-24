@@ -2,7 +2,7 @@ import * as cmd from './app/commands';
 import { engine, projectStore, uiStore } from './app/singletons';
 import { createProject } from './model/factory';
 
-// Nur mit ?test aktiv: window.__sw für gezielte Browser-Checks.
+// Nur mit ?test aktiv: window.__hp für gezielte Browser-Checks.
 
 export function installTestHarness(): void {
   const api = {
@@ -24,6 +24,6 @@ export function installTestHarness(): void {
       projectStore.getState().commit();
     },
   };
-  (window as unknown as { __sw: typeof api }).__sw = api;
-  console.info('[Summwerk] Test-Harness aktiv: window.__sw');
+  (window as unknown as { __hp: typeof api }).__hp = api;
+  console.info('[HumPad] Test-Harness aktiv: window.__hp');
 }

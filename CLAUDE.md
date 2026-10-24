@@ -1,4 +1,4 @@
-# Summwerk – Browser-Musik-App (Eigengebrauch)
+# HumPad – Browser-Musik-App (Eigengebrauch)
 
 Melodien einsummen → Noten → Piano-Roll → Spuren mit synthetischen Instrumenten/Drums →
 Effekte → Loopstation → Export. Zielbrowser Chrome/Edge (Desktop). Plan: `docs/PLAN.md`,
@@ -16,13 +16,13 @@ node node_modules/vite/bin/vite.js build         # Build
 ```
 
 Handy-Artefakt: `vite build --mode artifact` (ein Bundle, Beispielprojekt) + `node scripts/build-artifact.mjs`
-→ `artifact/summwerk.html`, veröffentlicht unter https://claude.ai/artifact/53vv7k8VNFWZhvrQceXzaE.
+→ `artifact/humpad.html`, veröffentlicht unter https://claude.ai/artifact/53vv7k8VNFWZhvrQceXzaE.
 Im Artefakt sind `confirm/alert`, Datei-Dialoge und Download-Links gesperrt → `ui/common/dialog.tsx`,
 Speichern über `window.claude.use('downloads')`.
 
-Dev-Server: `summwerk-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absolutem Pfad).
-`?test` aktiviert `window.__sw` (projectStore, uiStore, engine, cmd, `notes([[pitch,start,dur]])`,
-`reset()`, `clip()`). Nach HMR zeigt `__sw` auf alte Store-Instanzen → Seite neu laden.
+Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absolutem Pfad).
+`?test` aktiviert `window.__hp` (projectStore, uiStore, engine, cmd, `notes([[pitch,start,dur]])`,
+`reset()`, `clip()`). Nach HMR zeigt `__hp` auf alte Store-Instanzen → Seite neu laden.
 
 ## Architektur (drei Schichten, strikt getrennt)
 

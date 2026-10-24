@@ -1,4 +1,4 @@
-# Summwerk – Architektur- und Umsetzungsplan
+# HumPad – Architektur- und Umsetzungsplan
 
 Stand: 2026-10-24 · Ziel: Chrome/Edge (Desktop) · nur Eigengebrauch
 
@@ -137,7 +137,7 @@ Entscheidungen dazu:
   .claude/launch.json      Dev-Server (Port 3050)
   index.html · package.json · vite.config.ts · tsconfig.json
   src/
-    main.tsx · App.tsx · testHarness.ts (?test → window.__sw)
+    main.tsx · App.tsx · testHarness.ts (?test → window.__hp)
     model/        types.ts · time.ts · ids.ts · factory.ts · scales.ts · schema.ts
       ops/        notes.ts · quantize.ts · clipTools.ts · arrangement.ts
     state/        projectStore.ts · history.ts · uiStore.ts
@@ -235,7 +235,7 @@ Entscheidungen dazu:
 
 ## 6. Qualität und Arbeitsweise
 - Pro Etappe: `npm run build`, `npm test`, manueller Check im eingebauten Browser
-  (Test-Harness `?test` → `window.__sw` für gezielte Zustände), Fehler beheben, PROGRESS.md, lokaler Commit,
+  (Test-Harness `?test` → `window.__hp` für gezielte Zustände), Fehler beheben, PROGRESS.md, lokaler Commit,
   dann auf Feedback warten.
 - Konventionen (kommen in CLAUDE.md): UI-Texte Deutsch, Code/Bezeichner Englisch; Modell bleibt frei von
   React/Tone; jede Mutation über `dispatch`; Ticks als Zeiteinheit; reine Funktionen bekommen Tests.

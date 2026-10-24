@@ -17,7 +17,7 @@ if (assets.filter((f) => f.endsWith('.js')).length !== 1) {
   throw new Error('Erwartet genau ein JS-Bundle – codeSplitting im Artefakt-Modus prüfen.');
 }
 
-const html = `<title>Summwerk</title>
+const html = `<title>HumPad</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <style>${css}</style>
 <div id="root"></div>
@@ -25,5 +25,5 @@ const html = `<title>Summwerk</title>
 `;
 
 mkdirSync('artifact', { recursive: true });
-writeFileSync(join('artifact', 'summwerk.html'), html);
-console.log(`artifact/summwerk.html geschrieben (${(html.length / 1024).toFixed(0)} KB)`);
+writeFileSync(join('artifact', 'humpad.html'), html);
+console.log(`artifact/humpad.html geschrieben (${(html.length / 1024).toFixed(0)} KB)`);

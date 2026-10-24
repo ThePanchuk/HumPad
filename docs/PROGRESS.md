@@ -2,7 +2,8 @@
 
 ## Entscheidungen (24.10.2026)
 
-- Name/Ordner: **Summwerk** (`Documents\AIgames\Summwerk`), Git nur lokal.
+- Name/Ordner: **HumPad** (`Documents\AIgames\HumPad`), Git nur lokal. Bis 24.10.2026 hieß das Projekt „Summwerk“
+  (alte Projektdateien `*.summwerk.json` lassen sich weiter öffnen).
 - Pads: zwei Buttons pro Pad wählen den Startmodus („Von vorn“ / „Synchron“), Klick aufs Pad
   bzw. Zahlentaste startet/stoppt in diesem Modus.
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
@@ -12,7 +13,7 @@
 
 - Privates Artefakt: https://claude.ai/artifact/53vv7k8VNFWZhvrQceXzaE (Fähigkeit `downloads` zum Speichern).
   Neu bauen: `node node_modules/vite/bin/vite.js build --mode artifact && node scripts/build-artifact.mjs`
-  → `artifact/summwerk.html`, dann dieselbe Datei erneut veröffentlichen (URL bleibt).
+  → `artifact/humpad.html`, dann dieselbe Datei erneut veröffentlichen (URL bleibt).
 - Startet mit Beispiel „Alle meine Entchen“ (Melodie + Bass), nur im Artefakt-Build.
 - Mobil: unter 820 px Seitenleiste als Menü (☰), einzeilige wischbare Leisten, Symbol-Buttons,
   größere Zeilen bei Fingerbedienung, zwei Finger = verschieben/zoomen (angefangener Strich wird verworfen),

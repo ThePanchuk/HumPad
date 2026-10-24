@@ -15,7 +15,7 @@ type PickerWindow = Window & {
   showOpenFilePicker?: (opts: unknown) => Promise<FileHandleLike[]>;
 };
 
-const FILE_TYPES = [{ description: 'Summwerk-Projekt', accept: { 'application/json': ['.summwerk.json', '.json'] } }];
+const FILE_TYPES = [{ description: 'HumPad-Projekt', accept: { 'application/json': ['.humpad.json', '.json'] } }];
 
 let currentHandle: FileHandleLike | null = null;
 
@@ -39,7 +39,7 @@ export function serializeProject(project: Project): string {
 
 export function fileNameFor(project: Project): string {
   const base = project.name.trim().replace(/[\\/:*?"<>|]+/g, '_') || 'projekt';
-  return `${base}.summwerk.json`;
+  return `${base}.humpad.json`;
 }
 
 function isAbort(e: unknown): boolean {

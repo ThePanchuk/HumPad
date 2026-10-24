@@ -2,11 +2,11 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "summwerk-dev",
+      "name": "humpad-dev",
       "runtimeExecutable": "C:/Users/stepa/AppData/Roaming/fnm/node-versions/v20.20.2/installation/node.exe",
       "runtimeArgs": [
-        "C:/Users/stepa/Documents/AIgames/Summwerk/node_modules/vite/bin/vite.js",
-        "C:/Users/stepa/Documents/AIgames/Summwerk",
+        "C:/Users/stepa/Documents/AIgames/HumPad/node_modules/vite/bin/vite.js",
+        "C:/Users/stepa/Documents/AIgames/HumPad",
         "--port",
         "3050",
         "--strictPort"

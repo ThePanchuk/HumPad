@@ -12,7 +12,7 @@ export function TopBar() {
         <span className="logo" aria-hidden="true">
           ∿
         </span>
-        <span className="brand-name">Summwerk</span>
+        <span className="brand-name">HumPad</span>
       </div>
       <input
         className="project-name"
