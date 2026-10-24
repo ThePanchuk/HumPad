@@ -8,6 +8,7 @@ import { addInstrumentTrack, mainClipIds, removeTrack, renameTrack, setTrackPres
 import type { Clip, Key, Note, TimeSignature, TrackId } from '../model/types';
 import type { PlayState } from '../audio/events';
 import { forgetFileHandle, openProjectFile, saveProjectFile } from '../persistence/fileio';
+import { askConfirm, showMessage } from '../ui/common/dialog';
 import { engine, projectStore, uiStore } from './singletons';
 
 // Befehle, die UI, Tastatur und Test-Harness gemeinsam nutzen.
@@ -146,12 +147,14 @@ export function addTrack(presetId = 'classic-piano'): void {
   if (created.trackId) selectTrack(created.trackId);
 }
 
-export function deleteTrack(trackId: TrackId): void {
+export async function deleteTrack(trackId: TrackId): Promise<void> {
   const p = ps().project;
   const track = p.tracks.find((t) => t.id === trackId);
   if (!track || p.tracks.length <= 1) return;
   const hasNotes = Object.values(p.clips).some((c) => c.trackId === trackId && c.notes.length > 0);
-  if (hasNotes && !window.confirm(`Spur „${track.name}“ mit allen Noten löschen?`)) return;
+  if (hasNotes && !(await askConfirm(`Spur „${track.name}“ mit allen Noten löschen?`, 'Löschen', { danger: true }))) {
+    return;
+  }
   ps().dispatch('Spur löschen', (d) => {
     removeTrack(d, trackId);
   });
@@ -303,13 +306,13 @@ export function redo(): void {
 
 // ── Datei ────────────────────────────────────────────────────────────────
 
-function confirmDiscard(): boolean {
+async function confirmDiscard(): Promise<boolean> {
   const s = ps();
-  return s.project === s.savedProject || window.confirm('Ungespeicherte Änderungen verwerfen?');
+  return s.project === s.savedProject || askConfirm('Ungespeicherte Änderungen verwerfen?', 'Verwerfen', { danger: true });
 }
 
-export function newProject(): void {
-  if (!confirmDiscard()) return;
+export async function newProject(): Promise<void> {
+  if (!(await confirmDiscard())) return;
   engine.stop();
   forgetFileHandle();
   ps().replaceProject(createProject());
@@ -317,7 +320,7 @@ export function newProject(): void {
 }
 
 export async function openProject(): Promise<void> {
-  if (!confirmDiscard()) return;
+  if (!(await confirmDiscard())) return;
   try {
     const res = await openProjectFile();
     if (!res) return;
@@ -326,7 +329,7 @@ export async function openProject(): Promise<void> {
     status(`Geöffnet: ${res.name}`);
   } catch (e) {
     const msg = e instanceof ProjectFormatError ? e.message : e instanceof SyntaxError ? 'keine gültige JSON-Datei' : String(e);
-    window.alert(`Projekt konnte nicht geladen werden:\n${msg}`);
+    void showMessage(`Projekt konnte nicht geladen werden: ${msg}`);
   }
 }
 
@@ -337,6 +340,6 @@ export async function saveProject(saveAs = false): Promise<void> {
     ps().markSaved();
     status(`Gespeichert: ${name}`);
   } catch (e) {
-    window.alert(`Speichern fehlgeschlagen:\n${String(e)}`);
+    void showMessage(`Speichern fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
   }
 }

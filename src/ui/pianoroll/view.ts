@@ -32,14 +32,14 @@ export const isBlackKey = (p: number) => BLACK.has(p % 12);
 export type NoteHit = { note: Note; zone: 'body' | 'end' };
 
 /** Oberste Note unter dem Punkt; rechter Rand = Längenänderung. */
-export function hitNote(v: RollView, notes: Note[], x: number, y: number): NoteHit | null {
+export function hitNote(v: RollView, notes: Note[], x: number, y: number, maxEdge = 8): NoteHit | null {
   for (let i = notes.length - 1; i >= 0; i--) {
     const n = notes[i];
     const x0 = tickToX(v, n.start);
     const x1 = tickToX(v, n.start + n.duration);
     const y0 = pitchToY(v, n.pitch);
     if (x >= x0 && x <= x1 && y >= y0 && y < y0 + v.rowH) {
-      const edge = Math.min(8, Math.max(3, (x1 - x0) / 3));
+      const edge = Math.min(maxEdge, Math.max(3, (x1 - x0) / 3));
       return { note: n, zone: x >= x1 - edge ? 'end' : 'body' };
     }
   }

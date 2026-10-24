@@ -1,5 +1,6 @@
 import * as cmd from '../app/commands';
 import { uiStore } from '../app/singletons';
+import { dialogStore } from './common/dialog';
 
 // Zentrale Tastaturkürzel. Solange ein Eingabefeld den Fokus hat, wird nichts abgefangen.
 
@@ -15,7 +16,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 export function installKeyboard(): () => void {
   const onKey = (e: KeyboardEvent) => {
-    if (isTypingTarget(e.target)) return;
+    if (isTypingTarget(e.target) || dialogStore.getState().current) return;
     const ctrl = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
     let handled = true;

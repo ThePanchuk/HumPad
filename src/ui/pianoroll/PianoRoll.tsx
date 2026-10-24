@@ -35,7 +35,13 @@ type Drag =
   | { kind: 'band'; x0: number; y0: number; x1: number; y1: number; base: Set<NoteId> }
   | { kind: 'erase' }
   | { kind: 'keys'; pitch: number }
-  | { kind: 'pan'; x0: number; y0: number; tick0: number; scrollY0: number };
+  | { kind: 'pan'; x0: number; y0: number; tick0: number; scrollY0: number }
+  // Zwei Finger: verschieben + horizontal zoomen
+  | { kind: 'pinch'; mid0: Pt; dist0: number; zoom0: number; tickAtMid: number; scrollY0: number }
+  // Nach dem Pinch: restliche Finger ignorieren, bis alle oben sind
+  | { kind: 'ignore' };
+
+type Pt = { x: number; y: number };
 
 const MIN_ZOOM_X = 12;
 const MAX_ZOOM_X = 960;
@@ -50,6 +56,7 @@ export function PianoRoll() {
   const hover = useRef<number | null>(null);
   const dirty = useRef(true);
   const centered = useRef(false);
+  const touches = useRef(new Map<number, Pt>());
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -222,6 +229,11 @@ export function PianoRoll() {
     if (clip) void engine.preview(clip.trackId, pitch, velocity, 0.3);
   }
 
+  function touchMid(): { mid: Pt; dist: number } {
+    const [a, b] = [...touches.current.values()];
+    return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)) };
+  }
+
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
     const { x, y } = local(e);
     const v = view.current;
@@ -229,7 +241,24 @@ export function PianoRoll() {
     if (!clip) return;
     const ui = uiStore.getState();
     const ps = projectStore.getState();
-    canvasRef.current!.setPointerCapture(e.pointerId);
+    try {
+      canvasRef.current!.setPointerCapture(e.pointerId);
+    } catch {
+      // Zeiger schon wieder weg (z. B. sehr kurzer Tipp) – ohne Capture weitermachen.
+    }
+
+    if (e.pointerType === 'touch') {
+      touches.current.set(e.pointerId, { x, y });
+      if (touches.current.size >= 2) {
+        // Zweiter Finger: angefangene Geste verwerfen, auf Verschieben/Zoomen wechseln.
+        if (drag.current && drag.current.kind !== 'pinch') ps.cancel();
+        const { mid, dist } = touchMid();
+        drag.current = { kind: 'pinch', mid0: mid, dist0: dist, zoom0: v.zoomX, tickAtMid: xToTick(v, mid.x), scrollY0: v.scrollY };
+        dirty.current = true;
+        return;
+      }
+    }
+    if (drag.current?.kind === 'ignore') return;
 
     if (e.button === 1) {
       e.preventDefault();
@@ -245,7 +274,7 @@ export function PianoRoll() {
       return;
     }
 
-    const hit = hitNote(v, clip.notes, x, y);
+    const hit = hitNote(v, clip.notes, x, y, e.pointerType === 'touch' ? 14 : 8);
     if (e.button === 2) {
       ps.begin('Noten löschen');
       drag.current = { kind: 'erase' };
@@ -328,6 +357,7 @@ export function PianoRoll() {
     const d = drag.current;
     const clip = activeClip();
     const canvas = canvasRef.current!;
+    if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) touches.current.set(e.pointerId, { x, y });
 
     if (!d) {
       const p = y > RULER_H ? yToPitch(v, y) : null;
@@ -344,6 +374,21 @@ export function PianoRoll() {
     const grid = gridTicks(ui.grid);
 
     switch (d.kind) {
+      case 'ignore':
+        break;
+      case 'pinch': {
+        if (touches.current.size < 2) break;
+        const { mid, dist } = touchMid();
+        const zoomX = clamp(d.zoom0 * (dist / d.dist0), MIN_ZOOM_X, MAX_ZOOM_X);
+        uiStore.getState().set({ zoomX });
+        // Nach dem Store-Abgleich: der Tick unter der Fingermitte bleibt stehen.
+        v.zoomX = zoomX;
+        v.scrollTick = d.tickAtMid - (mid.x - KEY_W) / pxPerTick(v);
+        v.scrollY = d.scrollY0 - (mid.y - d.mid0.y);
+        clampScroll();
+        dirty.current = true;
+        break;
+      }
       case 'pan': {
         v.scrollTick = d.tick0 - (x - d.x0) / pxPerTick(v);
         v.scrollY = d.scrollY0 - (y - d.y0);
@@ -410,9 +455,14 @@ export function PianoRoll() {
   }
 
   function onPointerUp(e: React.PointerEvent<HTMLCanvasElement>) {
+    touches.current.delete(e.pointerId);
     const d = drag.current;
+    if (canvasRef.current!.hasPointerCapture(e.pointerId)) canvasRef.current!.releasePointerCapture(e.pointerId);
+    if (d?.kind === 'pinch' || d?.kind === 'ignore') {
+      drag.current = touches.current.size > 0 ? { kind: 'ignore' } : null;
+      return;
+    }
     drag.current = null;
-    canvasRef.current!.releasePointerCapture(e.pointerId);
     if (!d) return;
     const ps = projectStore.getState();
     const ui = uiStore.getState();

@@ -15,6 +15,11 @@ node node_modules/typescript/bin/tsc --noEmit    # Typprüfung
 node node_modules/vite/bin/vite.js build         # Build
 ```
 
+Handy-Artefakt: `vite build --mode artifact` (ein Bundle, Beispielprojekt) + `node scripts/build-artifact.mjs`
+→ `artifact/summwerk.html`, veröffentlicht unter https://claude.ai/artifact/53vv7k8VNFWZhvrQceXzaE.
+Im Artefakt sind `confirm/alert`, Datei-Dialoge und Download-Links gesperrt → `ui/common/dialog.tsx`,
+Speichern über `window.claude.use('downloads')`.
+
 Dev-Server: `summwerk-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absolutem Pfad).
 `?test` aktiviert `window.__sw` (projectStore, uiStore, engine, cmd, `notes([[pitch,start,dur]])`,
 `reset()`, `clip()`). Nach HMR zeigt `__sw` auf alte Store-Instanzen → Seite neu laden.

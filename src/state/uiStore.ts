@@ -26,11 +26,16 @@ export interface UiState {
   /** Zuletzt gezeichnete Notenlänge (Ticks) – neue Noten übernehmen sie. */
   lastNoteLength: number;
   status: string;
+  /** Schmale Bildschirme: Seitenleiste als ausklappbares Menü. */
+  sidebarOpen: boolean;
 
   set(partial: Partial<Omit<UiState, 'set'>>): void;
 }
 
 export type UiStore = StoreApi<UiState>;
+
+/** Finger statt Maus: größere Zeilen und Noten zum besseren Treffen. */
+const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 export function createUiStore(): UiStore {
   return createStore<UiState>()((set) => ({
@@ -45,10 +50,11 @@ export function createUiStore(): UiStore {
     showScale: true,
     metronome: false,
     playAll: true,
-    zoomX: 96,
-    zoomY: 16,
+    zoomX: coarse ? 140 : 96,
+    zoomY: coarse ? 24 : 16,
     lastNoteLength: 240,
     status: '',
+    sidebarOpen: false,
     set: (partial) => set(partial),
   }));
 }

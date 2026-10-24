@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { projectStore, useUi } from './app/singletons';
+import { engine, projectStore, uiStore, useUi } from './app/singletons';
+import { DialogHost } from './ui/common/dialog';
 import { installKeyboard } from './ui/keyboard';
 import { PianoRoll } from './ui/pianoroll/PianoRoll';
 import { RollToolbar } from './ui/pianoroll/RollToolbar';
@@ -19,8 +20,19 @@ const HINTS = [
 
 export function App() {
   const status = useUi((s) => s.status);
+  const sidebarOpen = useUi((s) => s.sidebarOpen);
 
   useEffect(() => installKeyboard(), []);
+  // iOS gibt Audio erst nach touchend/click frei – beim ersten Tippen die Engine starten.
+  useEffect(() => {
+    const unlock = () => void engine.ensureStarted();
+    window.addEventListener('touchend', unlock, { once: true });
+    window.addEventListener('click', unlock, { once: true });
+    return () => {
+      window.removeEventListener('touchend', unlock);
+      window.removeEventListener('click', unlock);
+    };
+  }, []);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       const s = projectStore.getState();
@@ -31,10 +43,11 @@ export function App() {
   }, []);
 
   return (
-    <div className="app">
+    <div className={`app ${sidebarOpen ? 'sidebar-open' : ''}`}>
       <TopBar />
       <TransportBar />
       <div className="main">
+        <div className="backdrop" onClick={() => uiStore.getState().set({ sidebarOpen: false })} />
         <aside className="sidebar">
           <TrackPanel />
           <PresetBrowser />
@@ -44,6 +57,7 @@ export function App() {
           <PianoRoll />
         </div>
       </div>
+      <DialogHost />
       <footer className="statusbar">
         <span className="status" role="status">
           {status}

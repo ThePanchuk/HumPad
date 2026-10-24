@@ -24,6 +24,7 @@ export function TransportBar() {
   const loop = useProject((p) => p.loop.enabled);
   const metronome = useUi((s) => s.metronome);
   const playAll = useUi((s) => s.playAll);
+  const sidebarOpen = useUi((s) => s.sidebarOpen);
   const posRef = useRef<HTMLSpanElement>(null);
 
   // Positionsanzeige direkt per rAF, ohne React-Renders.
@@ -46,6 +47,15 @@ export function TransportBar() {
   return (
     <div className="transport">
       <button
+        className={`btn icon mobile-only ${sidebarOpen ? 'on' : ''}`}
+        onClick={() => uiStore.getState().set({ sidebarOpen: !sidebarOpen })}
+        aria-pressed={sidebarOpen}
+        aria-label="Spuren und Klangfarben"
+        title="Spuren und Klangfarben"
+      >
+        <Icon name="menu" />
+      </button>
+      <button
         className={`btn play ${playing ? 'on' : ''}`}
         onClick={() => void cmd.togglePlay()}
         title="Abspielen / Stopp (Leertaste)"
@@ -59,7 +69,7 @@ export function TransportBar() {
         aria-pressed={loop}
         title="Schleife an/aus (L)"
       >
-        <Icon name="loop" /> Schleife
+        <Icon name="loop" /> <span className="lbl">Schleife</span>
       </button>
       <button
         className={`btn toggle ${metronome ? 'on' : ''}`}
@@ -67,7 +77,7 @@ export function TransportBar() {
         aria-pressed={metronome}
         title="Metronom an/aus (M)"
       >
-        <Icon name="metronome" /> Metronom
+        <Icon name="metronome" /> <span className="lbl">Metronom</span>
       </button>
       <button
         className={`btn toggle ${playAll ? 'on' : ''}`}
@@ -75,7 +85,7 @@ export function TransportBar() {
         aria-pressed={playAll}
         title="An: alle Spuren zusammen hören · Aus: nur die gewählte Spur"
       >
-        <Icon name="layers" /> Alle Spuren
+        <Icon name="layers" /> <span className="lbl">Alle Spuren</span>
       </button>
 
       <div className="field">

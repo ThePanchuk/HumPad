@@ -40,7 +40,7 @@ export function RollToolbar() {
           title="Zeichnen (B): Klick setzt Note, Ziehen bestimmt die Länge"
           aria-pressed={tool === 'draw'}
         >
-          <Icon name="pencil" /> Zeichnen
+          <Icon name="pencil" /> <span className="lbl">Zeichnen</span>
         </button>
         <button
           className={`btn ${tool === 'select' ? 'on' : ''}`}
@@ -48,9 +48,18 @@ export function RollToolbar() {
           title="Auswählen (V): Rahmen ziehen, Doppelklick setzt Note"
           aria-pressed={tool === 'select'}
         >
-          <Icon name="select" /> Auswählen
+          <Icon name="select" /> <span className="lbl">Auswählen</span>
         </button>
       </div>
+
+      <button
+        className="btn"
+        onClick={cmd.deleteSelection}
+        disabled={selCount === 0}
+        title="Ausgewählte Noten löschen (Entf)"
+      >
+        <Icon name="trash" /> <span className="lbl">Löschen</span>
+      </button>
 
       <div className="field">
         <label htmlFor="grid">Raster</label>

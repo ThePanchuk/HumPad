@@ -8,6 +8,19 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Handy-Testversion (24.10.2026)
+
+- Privates Artefakt: https://claude.ai/artifact/53vv7k8VNFWZhvrQceXzaE (Fähigkeit `downloads` zum Speichern).
+  Neu bauen: `node node_modules/vite/bin/vite.js build --mode artifact && node scripts/build-artifact.mjs`
+  → `artifact/summwerk.html`, dann dieselbe Datei erneut veröffentlichen (URL bleibt).
+- Startet mit Beispiel „Alle meine Entchen“ (Melodie + Bass), nur im Artefakt-Build.
+- Mobil: unter 820 px Seitenleiste als Menü (☰), einzeilige wischbare Leisten, Symbol-Buttons,
+  größere Zeilen bei Fingerbedienung, zwei Finger = verschieben/zoomen (angefangener Strich wird verworfen),
+  Löschen-Button für die Auswahl, Audio-Freigabe beim ersten Tippen (iOS).
+- Eigene Rückfrage-Dialoge statt confirm/alert (im Artefakt gesperrt). Speichern im Artefakt über
+  `downloads`, Öffnen über die Dateiauswahl.
+- Nicht auf echtem Handy geprüft: Pinch nur per simulierten Touch-Events, iOS-Stummschalter dämpft Web-Audio.
+
 ## Etappe 2 – Instrumente ✅ (wartet auf Feedback)
 
 Umgesetzt:

@@ -8,7 +8,8 @@
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview --port 3050",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "artifact": "vite build --mode artifact && node scripts/build-artifact.mjs"
   },
   "dependencies": {
     "immer": "^11.2.9",

@@ -19,6 +19,20 @@ const FILE_TYPES = [{ description: 'Summwerk-Projekt', accept: { 'application/js
 
 let currentHandle: FileHandleLike | null = null;
 
+// Als claude.ai-Artefakt: Speichern nur über die Fähigkeit „downloads“ (der Rahmen sperrt
+// Datei-Dialoge und Download-Links).
+type ArtifactDownloads = { save(req: { filename: string; data: string }): Promise<unknown> };
+type ClaudeWindow = Window & { claude?: { use(name: string): Promise<unknown> } };
+
+function inArtifact(): boolean {
+  return typeof (window as ClaudeWindow).claude?.use === 'function';
+}
+
+async function artifactDownloads(): Promise<ArtifactDownloads | null> {
+  const c = (window as ClaudeWindow).claude;
+  return c ? ((await c.use('downloads')) as ArtifactDownloads | null) : null;
+}
+
 export function serializeProject(project: Project): string {
   return JSON.stringify(project, null, 2);
 }
@@ -36,6 +50,17 @@ function isAbort(e: unknown): boolean {
 export async function saveProjectFile(project: Project, saveAs = false): Promise<string | null> {
   const w = window as PickerWindow;
   const data = serializeProject(project);
+  if (inArtifact()) {
+    const downloads = await artifactDownloads();
+    if (!downloads) throw new Error('Speichern ist in dieser Ansicht nicht verfügbar.');
+    try {
+      await downloads.save({ filename: fileNameFor(project), data });
+      return fileNameFor(project);
+    } catch (e) {
+      if ((e as { code?: string }).code === 'declined') return null;
+      throw new Error((e as { message?: string }).message ?? String(e));
+    }
+  }
   if (w.showSaveFilePicker) {
     try {
       if (!currentHandle || saveAs) {
@@ -47,7 +72,7 @@ export async function saveProjectFile(project: Project, saveAs = false): Promise
       return currentHandle.name;
     } catch (e) {
       if (isAbort(e)) return null;
-      throw e;
+      currentHandle = null; // z. B. SecurityError in eingebetteten Seiten → Download
     }
   }
   const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
@@ -62,16 +87,16 @@ export async function saveProjectFile(project: Project, saveAs = false): Promise
 export async function openProjectFile(): Promise<{ project: Project; name: string } | null> {
   const w = window as PickerWindow;
   let file: File | null = null;
-  if (w.showOpenFilePicker) {
+  if (w.showOpenFilePicker && !inArtifact()) {
     try {
       const [handle] = await w.showOpenFilePicker({ types: FILE_TYPES, multiple: false });
       file = await handle.getFile();
       currentHandle = handle;
     } catch (e) {
       if (isAbort(e)) return null;
-      throw e;
     }
-  } else {
+  }
+  if (!file) {
     file = await new Promise<File | null>((resolve) => {
       const input = document.createElement('input');
       input.type = 'file';

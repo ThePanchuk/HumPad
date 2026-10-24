@@ -80,7 +80,7 @@ function TrackRow({ track, active, canDelete }: { track: Track; active: boolean;
           S
         </button>
         {canDelete && (
-          <button className="btn tiny ghost" onClick={() => cmd.deleteTrack(track.id)} title="Spur löschen" aria-label="Spur löschen">
+          <button className="btn tiny ghost" onClick={() => void cmd.deleteTrack(track.id)} title="Spur löschen" aria-label="Spur löschen">
             ×
           </button>
         )}

@@ -65,3 +65,14 @@ describe('Spuren', () => {
     expect(store.getState().project.tracks[1].instrument.presetId).toBe('chip-square');
   });
 });
+
+describe('Beispielprojekt', () => {
+  it('ist ein gültiges Projekt mit Melodie und Bass', async () => {
+    const { createDemoProject } = await import('../../src/model/demo');
+    const { parseProject } = await import('../../src/model/schema');
+    const p = createDemoProject();
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    expect(p.tracks.map((t) => t.name)).toEqual(['Melodie', 'Bass']);
+    expect(Object.values(p.clips).every((c) => c.notes.every((n) => n.start + n.duration <= c.length))).toBe(true);
+  });
+});

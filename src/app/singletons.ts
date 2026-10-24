@@ -1,13 +1,15 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { AudioEngine } from '../audio/engine';
+import { createDemoProject } from '../model/demo';
 import type { Project } from '../model/types';
 import { createProjectStore } from '../state/projectStore';
 import { createUiStore, type UiState } from '../state/uiStore';
 
 // Anwendungsweite Instanzen. Komponenten lesen über die Hooks, schreiben über commands.ts.
 
-export const projectStore = createProjectStore();
+// Die Handy-Testversion (Artefakt) startet mit einem Beispiel, sonst leeres Projekt.
+export const projectStore = createProjectStore(import.meta.env.MODE === 'artifact' ? createDemoProject() : undefined);
 export const uiStore = createUiStore();
 export const engine = new AudioEngine(projectStore, { metronome: () => uiStore.getState().metronome });
 

@@ -12,7 +12,7 @@ export function TopBar() {
         <span className="logo" aria-hidden="true">
           ∿
         </span>
-        Summwerk
+        <span className="brand-name">Summwerk</span>
       </div>
       <input
         className="project-name"
@@ -26,16 +26,16 @@ export function TopBar() {
         </span>
       )}
       <div className="group">
-        <button className="btn" onClick={cmd.newProject} title="Neues Projekt">
-          <Icon name="file" /> Neu
+        <button className="btn" onClick={() => void cmd.newProject()} title="Neues Projekt">
+          <Icon name="file" /> <span className="lbl">Neu</span>
         </button>
         <button className="btn" onClick={() => void cmd.openProject()} title="Projekt öffnen (Strg+O)">
-          <Icon name="open" /> Öffnen
+          <Icon name="open" /> <span className="lbl">Öffnen</span>
         </button>
         <button className="btn" onClick={() => void cmd.saveProject()} title="Speichern (Strg+S)">
-          <Icon name="save" /> Speichern
+          <Icon name="save" /> <span className="lbl">Speichern</span>
         </button>
-        <button className="btn ghost" onClick={() => void cmd.saveProject(true)} title="Speichern unter (Strg+Umschalt+S)">
+        <button className="btn ghost desktop-only" onClick={() => void cmd.saveProject(true)} title="Speichern unter (Strg+Umschalt+S)">
           Speichern unter…
         </button>
       </div>
