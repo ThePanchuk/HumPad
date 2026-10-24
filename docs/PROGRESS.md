@@ -9,6 +9,38 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Etappe 4 – Summen → Noten ✅ (wartet auf Feedback)
+
+Umgesetzt:
+- Aufnahme-Dialog (Button „Summen“, Taste R): Mithören „Nur Metronom“ oder „Metronom + Spuren“,
+  Länge 1/2/4/8 Takte oder frei (bis Stopp, auf ganze Takte aufgerundet), Klang des Ergebnisses,
+  Quantisierung (Raster + Stärke, Standard 50 %), optional in die Tonart einrasten, Kopfhörer-Hinweis.
+  Leertaste startet/stoppt, Escape bricht ab.
+- 1 Takt Vorzähler (große Zahl 4-3-2-1), während der Aufnahme Live-Anzeige von Ton und Pegel.
+- Mikrofon ohne Echo-/Rausch-/Pegelautomatik, Rohdaten per AudioWorklet mit Sample-Zeitstempel
+  (`src/pitch/recorder.ts`) → exakte Zuordnung zum Transport.
+- Auswertung als reine Funktionen (`src/pitch/`): pitchy-Frames (10 ms), Pegel-Gate, Oktavsprung-Korrektur,
+  Median-Filter, Segmentierung mit Hysterese, Pausen und erneutem Ansetzen, Mindestlänge 90 ms,
+  Ausgleich des Analysefensters (Einsätze sonst ca. 13 ms zu früh), Latenzausgleich, Quantisierung,
+  Tonart-Einrasten, Anschlagstärke aus der Lautstärke.
+- Latenz: Schätzung aus AudioContext + Mikrofon, manuelle Korrektur in ms, „Messen“ spielt 8 Klicks über
+  den Lautsprecher und misst die Verzögerung im Mikrofon (im Browser gespeichert, gilt pro Gerät).
+- Ergebnis: neue Spur „Gesummt N“ mit eigenem Clip; Tonhöhenkurve wird gespeichert und halbtransparent
+  hinter den Noten gezeichnet (Schalter „Kurve“ in der Piano-Roll).
+- „Audiodatei analysieren…“: Sprachmemo/Datei auswerten (Start = Takt 1, aktuelles Tempo). Das ist der Weg
+  in der Handy-Testversion, weil claude.ai dort kein Mikrofon erlaubt (Hinweis im Dialog).
+
+Geprüft: 87 Unit-Tests grün (Erkennung mit künstlichem Summen inkl. Vibrato, Oktavfehler, Pausen,
+Wiederanschlag, Latenz, Fensterausgleich, Überlappungen, Kalibrierung, Vorzähler-Versatz). Im Browser:
+komplette Aufnahme mit einem Oszillator als „Mikrofon“ – Töne richtig, Einsätze ohne Quantisierung auf 1 Tick
+genau (nach Messung), Vorzähler 4-3-2-1, Mithören der Spuren; WAV-Datei-Weg; Latenzmessung über den
+Lautsprecher-Pfad (27 ms); gesperrtes Mikrofon zeigt verständliche Meldung; Dialog in Handygröße.
+Nicht geprüft: echtes Summen mit echtem Mikrofon (Stimme mit Atem, Gleiten, Raumklang) – bitte selbst testen.
+
+Offen / Ideen:
+- Ergebnis landet immer auf einer neuen Spur; „als Clip in vorhandene Spur“ kommt mit der Bearbeitungsansicht (Etappe 5).
+- Parameter der Erkennung (Empfindlichkeit, Mindestlänge) sind noch nicht im Dialog einstellbar.
+
 ## Etappe 3 – Drums ✅ (wartet auf Feedback)
 
 Umgesetzt:

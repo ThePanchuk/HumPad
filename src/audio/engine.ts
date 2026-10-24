@@ -170,9 +170,32 @@ export class AudioEngine {
     if (!this.playState || !this.ready || !clipId) return null;
     const transport = Tone.getTransport();
     if (transport.state !== 'started') return null;
-    const global = Math.max(0, transport.getTicksAtTime(Tone.immediate()));
+    const global = transport.getTicksAtTime(Tone.immediate()) - (this.playState.offset ?? 0);
     const clip = this.project.clips[clipId];
-    return clip ? clipPosition(global, clip.length, this.playState.loop) : null;
+    return clip && global >= 0 ? clipPosition(global, clip.length, this.playState.loop) : null;
+  }
+
+  /** Globaler, hörbarer Transport-Tick (inkl. Vorzähler) oder null, wenn gestoppt. */
+  globalTick(): Tick | null {
+    if (!this.playState || Tone.getTransport().state !== 'started') return null;
+    return Tone.getTransport().getTicksAtTime(Tone.immediate());
+  }
+
+  /** Transport-Tick zu einer Kontextzeit (Sekunden). */
+  ticksAtTime(time: number): number {
+    return Tone.getTransport().getTicksAtTime(time);
+  }
+
+  /** Geschätzte Ausgabelatenz der Audiokarte in Sekunden. */
+  outputLatency(): number {
+    const raw = Tone.getContext().rawContext as AudioContext;
+    return (raw.baseLatency ?? 0) + (raw.outputLatency ?? 0);
+  }
+
+  /** Klicks zu festen Kontextzeiten (Latenz-Kalibrierung). */
+  async clicksAt(times: number[]): Promise<void> {
+    await this.ensureStarted();
+    for (const t of times) this.click?.triggerAttackRelease(1760, 0.03, t, 1);
   }
 
   /** Vorhören eines Tons (Klaviatur, neu gezeichnete Note). */

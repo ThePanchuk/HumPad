@@ -1,6 +1,20 @@
 import * as cmd from '../app/commands';
 import { uiStore } from '../app/singletons';
 import { dialogStore } from './common/dialog';
+import { closeRecordDialog, finishRecording, openRecordDialog, recordStore, startRecording } from '../app/recording';
+
+/** Im Aufnahme-Dialog: Leertaste startet/stoppt, Escape bricht ab. */
+function handleRecordKeys(e: KeyboardEvent): void {
+  const phase = recordStore.getState().phase;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeRecordDialog();
+  } else if (e.key === ' ' && !isTypingTarget(e.target)) {
+    e.preventDefault();
+    if (phase === 'setup') void startRecording();
+    else if (phase === 'recording') void finishRecording();
+  }
+}
 
 // Zentrale Tastaturkürzel. Solange ein Eingabefeld den Fokus hat, wird nichts abgefangen.
 
@@ -16,7 +30,12 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 export function installKeyboard(): () => void {
   const onKey = (e: KeyboardEvent) => {
-    if (isTypingTarget(e.target) || dialogStore.getState().current) return;
+    if (dialogStore.getState().current) return;
+    if (recordStore.getState().open) {
+      handleRecordKeys(e);
+      return;
+    }
+    if (isTypingTarget(e.target)) return;
     const ctrl = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
     let handled = true;
@@ -95,6 +114,9 @@ function handleLetter(k: string): boolean {
       return true;
     case 'q':
       cmd.quantize();
+      return true;
+    case 'r':
+      openRecordDialog();
       return true;
     case 'l':
       cmd.toggleLoop();

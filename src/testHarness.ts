@@ -1,4 +1,5 @@
 import * as cmd from './app/commands';
+import * as recording from './app/recording';
 import { engine, projectStore, uiStore } from './app/singletons';
 import { createProject } from './model/factory';
 
@@ -10,6 +11,7 @@ export function installTestHarness(): void {
     uiStore,
     engine,
     cmd,
+    recording,
     /** Aktueller Projektzustand als Kopie. */
     project: () => structuredClone(projectStore.getState().project),
     clip: () => cmd.activeClip(),

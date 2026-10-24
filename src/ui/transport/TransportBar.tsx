@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as cmd from '../../app/commands';
+import { openRecordDialog } from '../../app/recording';
 import { engine, uiStore, useIsPlaying, useProject, useUi } from '../../app/singletons';
 import { MAX_BPM, MIN_BPM } from '../../model/ops/project';
 import { formatPosition } from '../../model/time';
@@ -62,6 +63,9 @@ export function TransportBar() {
         aria-label={playing ? 'Stopp' : 'Abspielen'}
       >
         <Icon name={playing ? 'stop' : 'play'} size={20} />
+      </button>
+      <button className="btn rec-btn" onClick={openRecordDialog} title="Melodie einsummen (R)">
+        <span className="rec-dot" aria-hidden="true" /> <span className="lbl">Summen</span>
       </button>
       <button
         className={`btn toggle ${loop ? 'on' : ''}`}

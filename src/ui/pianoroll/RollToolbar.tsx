@@ -21,6 +21,8 @@ export function RollToolbar() {
     return c ? Math.round(c.length / ticksPerBar(p.timeSig)) : 0;
   });
   const clipName = useProject((p) => (activeClipId ? (p.clips[activeClipId]?.name ?? '') : ''));
+  const showCurve = useUi((s) => s.showPitchCurve);
+  const hasCurve = useProject((p) => !!(activeClipId && p.clips[activeClipId]?.pitchCurve?.length));
   const set = uiStore.getState().set;
 
   return (
@@ -131,6 +133,13 @@ export function RollToolbar() {
           anzeigen
         </label>
       </div>
+
+      {hasCurve && (
+        <label className="check" title="Gesummte Tonhöhe als Linie hinter den Noten zeigen">
+          <input type="checkbox" checked={showCurve} onChange={(e) => set({ showPitchCurve: e.target.checked })} />
+          Kurve
+        </label>
+      )}
 
       <div className="field zoom">
         <button

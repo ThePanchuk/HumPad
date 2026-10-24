@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { engine, projectStore, uiStore, useProject, useUi } from './app/singletons';
 import { DialogHost } from './ui/common/dialog';
+import { RecordDialog } from './ui/record/RecordDialog';
 import { installKeyboard } from './ui/keyboard';
 import { PianoRoll } from './ui/pianoroll/PianoRoll';
 import { RollToolbar } from './ui/pianoroll/RollToolbar';
@@ -76,6 +77,7 @@ export function App() {
           </div>
         )}
       </div>
+      <RecordDialog />
       <DialogHost />
       <footer className="statusbar">
         <span className="status" role="status">

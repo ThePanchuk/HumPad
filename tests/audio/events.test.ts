@@ -76,3 +76,17 @@ describe('Ereignisse', () => {
     expect(clipPosition(2000, 1920, false)).toBe(1920);
   });
 });
+
+describe('Vorzähler-Versatz', () => {
+  it('startet Clips erst nach dem Versatz, das Metronom sofort', () => {
+    const p = structuredClone(createProject());
+    const clip = Object.values(p.clips)[0];
+    clip.length = 1920;
+    clip.notes = [createNote(60, 0, 240)];
+    const state = { mode: 'clips' as const, clipIds: [clip.id], loop: true, offset: 1920, forceClick: true };
+    const ev = collectEvents(p, state, 0, 3840, false);
+    expect(ev.filter((e) => e.kind === 'note').map((e) => e.tick)).toEqual([1920]);
+    expect(ev.filter((e) => e.kind === 'click')).toHaveLength(8);
+    expect(playbackEnd(p, { ...state, loop: false })).toBe(3840);
+  });
+});

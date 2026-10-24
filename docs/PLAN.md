@@ -11,7 +11,7 @@ Stand: 2026-10-24 · Ziel: Chrome/Edge (Desktop) · nur Eigengebrauch
 | @vitejs/plugin-react | 6.1.2 | MIT | passt zu Vite 8 |
 | typescript | 7.0.2 | Apache-2.0 | neuer nativer Compiler; Fallback auf 5.9, falls Tooling hakt |
 | tone | 15.1.22 | MIT | Audio-Engine, Transport, Synths, Effekte, Offline-Rendering |
-| pitchy | 4.1.0 | MIT | Tonhöhenerkennung (McLeod-Methode), liefert Tonhöhe + Klarheit |
+| pitchy | 4.1.0 | MIT | Tonhöhenerkennung (McLeod-Methode), liefert Tonhöhe + Klarheit; Abhängigkeit fft.js 4.0.4 (MIT) |
 | @tonejs/midi | 2.0.28 | MIT | MIDI-Export (und Lesen für Tests) |
 | zustand | 5.0.16 | MIT | Store |
 | immer | 11.2.9 | MIT | unveränderliche Updates + Patches für Undo/Redo |

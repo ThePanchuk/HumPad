@@ -16,6 +16,8 @@ export interface UiState {
   quantizeStrength: number; // 0–1
   quantizeEnds: boolean;
   showScale: boolean;
+  /** Tonhöhenkurve gesummter Clips hinter den Noten zeigen. */
+  showPitchCurve: boolean;
   metronome: boolean;
   /** Beim Abspielen alle Spuren hören statt nur der aktiven. */
   playAll: boolean;
@@ -48,6 +50,7 @@ export function createUiStore(): UiStore {
     quantizeStrength: 1,
     quantizeEnds: false,
     showScale: true,
+    showPitchCurve: true,
     metronome: false,
     playAll: true,
     zoomX: coarse ? 140 : 96,

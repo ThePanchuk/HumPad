@@ -160,7 +160,7 @@ export function PianoRoll() {
       hoverPitch: hover.current,
       pressedPitch: d?.kind === 'keys' ? d.pitch : null,
       band: d?.kind === 'band' ? d : null,
-      pitchCurve: clip?.pitchCurve,
+      pitchCurve: ui.showPitchCurve ? clip?.pitchCurve : undefined,
     });
   }
 

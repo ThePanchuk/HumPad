@@ -9,7 +9,15 @@ const SWING_MAX = STEP_TICKS / 2;
 // werden hier berechnet. Dieselbe Logik dient später Offline-Export und Pads.
 
 /** Mehrere Clips gleichzeitig ab Tick 0; jeder wiederholt sich nach seiner eigenen Länge. */
-export type PlayState = { mode: 'clips'; clipIds: ClipId[]; loop: boolean };
+export type PlayState = {
+  mode: 'clips';
+  clipIds: ClipId[];
+  loop: boolean;
+  /** Clips beginnen erst bei diesem globalen Tick (z. B. nach einem Vorzähler). */
+  offset?: Tick;
+  /** Metronom unabhängig von der Einstellung (Aufnahme). */
+  forceClick?: boolean;
+};
 
 export interface NoteEvent {
   kind: 'note';
@@ -70,7 +78,7 @@ export function metronomeEvents(timeSig: TimeSignature, from: Tick, to: Tick): C
 /** Ende der Wiedergabe (globaler Tick) oder null bei Endlosschleife: Länge des längsten Clips. */
 export function playbackEnd(project: Project, state: PlayState): Tick | null {
   if (state.loop) return null;
-  return Math.max(0, ...state.clipIds.map((id) => project.clips[id]?.length ?? 0));
+  return (state.offset ?? 0) + Math.max(0, ...state.clipIds.map((id) => project.clips[id]?.length ?? 0));
 }
 
 /** Position innerhalb eines Clips für den Abspielkopf. */
@@ -89,12 +97,14 @@ export function collectEvents(
   const events: ScheduledEvent[] = [];
   const end = playbackEnd(project, state);
   const until = end === null ? to : Math.min(to, end);
+  const offset = state.offset ?? 0;
   for (const id of state.clipIds) {
     const clip = project.clips[id];
-    if (clip && project.tracks.some((t) => t.id === clip.trackId)) {
-      events.push(...clipEvents(clip, from, until, state.loop));
+    if (clip && project.tracks.some((t) => t.id === clip.trackId) && until > offset) {
+      const evs = clipEvents(clip, Math.max(0, from - offset), until - offset, state.loop);
+      events.push(...evs.map((e) => ({ ...e, tick: e.tick + offset })));
     }
   }
-  if (metronome) events.push(...metronomeEvents(project.timeSig, from, until));
+  if (metronome || state.forceClick) events.push(...metronomeEvents(project.timeSig, from, until));
   return events.sort((a, b) => a.tick - b.tick);
 }
