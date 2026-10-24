@@ -45,6 +45,10 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
   und getestet; `recorder.ts` (AudioWorklet-Aufnahme, Datei-Dekodierung) braucht den Browser.
   Ablauf/Dialogzustand in `app/recording.ts`. Test im Browser: `getUserMedia` durch einen Oszillator ersetzen
   (siehe docs/PROGRESS.md, Etappe 4) – `__hp.recording` ist in der Test-Harness.
+- Zeitleiste: `model/ops/arrangement.ts` (Platzierungen: Fenster, Ereignisse, Schneiden, Trimmen, Strecken,
+  Clips verwalten), `audio/events.ts` (Modus `arrangement` mit Startmarke und Loop, Song-Abschnitte),
+  `ui/timeline/` (Canvas-Ansicht + Werkzeuge), `app/arrangeCommands.ts`. In Immer-Entwürfen kein
+  `structuredClone` verwenden (scheitert an Proxys) – `cloneClip()` nutzen.
 - `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
   (alle Aktionen für UI, Tastatur, Test-Harness).
 - `src/ui/` – React-Komponenten; Step-Sequencer (`stepseq/`) ist DOM-basiert, Schritte = Sicht auf die

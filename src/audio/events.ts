@@ -1,4 +1,5 @@
 import { ticksPerBar, ticksPerBeat } from '../model/time';
+import { arrangementEnd, arrangementEvents } from '../model/ops/arrangement';
 import { STEP_TICKS, swingOffset } from '../model/ops/steps';
 import type { Clip, ClipId, Project, Tick, TimeSignature, TrackId } from '../model/types';
 
@@ -9,7 +10,17 @@ const SWING_MAX = STEP_TICKS / 2;
 // werden hier berechnet. Dieselbe Logik dient später Offline-Export und Pads.
 
 /** Mehrere Clips gleichzeitig ab Tick 0; jeder wiederholt sich nach seiner eigenen Länge. */
-export type PlayState = {
+export type PlayState = ClipsPlayState | ArrangementPlayState;
+
+/** Zeitleiste: Song ab `start`, optional in einer Schleife [loop.start, loop.end). */
+export type ArrangementPlayState = {
+  mode: 'arrangement';
+  start: Tick;
+  loop: { start: Tick; end: Tick } | null;
+  forceClick?: boolean;
+};
+
+export type ClipsPlayState = {
   mode: 'clips';
   clipIds: ClipId[];
   loop: boolean;
@@ -77,6 +88,9 @@ export function metronomeEvents(timeSig: TimeSignature, from: Tick, to: Tick): C
 
 /** Ende der Wiedergabe (globaler Tick) oder null bei Endlosschleife: Länge des längsten Clips. */
 export function playbackEnd(project: Project, state: PlayState): Tick | null {
+  if (state.mode === 'arrangement') {
+    return state.loop ? null : Math.max(0, arrangementEnd(project) - state.start);
+  }
   if (state.loop) return null;
   return (state.offset ?? 0) + Math.max(0, ...state.clipIds.map((id) => project.clips[id]?.length ?? 0));
 }
@@ -87,6 +101,67 @@ export function clipPosition(globalTick: Tick, clipLength: Tick, loop: boolean):
   return loop ? ((globalTick % clipLength) + clipLength) % clipLength : Math.min(globalTick, clipLength);
 }
 
+/** Gültige Schleife (mindestens ein Takt lang) oder null. */
+function loopOf(state: ArrangementPlayState): { start: Tick; end: Tick } | null {
+  const l = state.loop;
+  return l && l.end - l.start >= 120 ? l : null;
+}
+
+/** Startpunkt im Song: bei Schleife innerhalb der Schleife. */
+function songStart(state: ArrangementPlayState): Tick {
+  const l = loopOf(state);
+  return l && (state.start < l.start || state.start >= l.end) ? l.start : state.start;
+}
+
+/** Song-Position zum globalen Transport-Tick. */
+export function songPosition(state: ArrangementPlayState, global: Tick): Tick {
+  const l = loopOf(state);
+  const s = songStart(state);
+  if (!l) return s + global;
+  const len = l.end - l.start;
+  return l.start + ((((s - l.start + global) % len) + len) % len);
+}
+
+interface SongSegment {
+  a: Tick; // Song-Bereich [a, b)
+  b: Tick;
+  globalAt: Tick; // globaler Tick, zu dem Song-Tick a erklingt
+}
+
+/** Zerlegt ein globales Fenster in Song-Abschnitte (an der Schleifengrenze getrennt). */
+export function songSegments(state: ArrangementPlayState, from: Tick, to: Tick): SongSegment[] {
+  const l = loopOf(state);
+  if (!l) {
+    const s = songStart(state);
+    return [{ a: s + from, b: s + to, globalAt: from }];
+  }
+  const out: SongSegment[] = [];
+  let g = from;
+  let pos = songPosition(state, from);
+  while (g < to) {
+    const len = Math.min(to - g, l.end - pos);
+    out.push({ a: pos, b: pos + len, globalAt: g });
+    g += len;
+    pos = l.start;
+  }
+  return out;
+}
+
+function arrangementCollect(project: Project, state: ArrangementPlayState, from: Tick, to: Tick, metronome: boolean) {
+  const events: ScheduledEvent[] = [];
+  const end = playbackEnd(project, state);
+  const until = end === null ? to : Math.min(to, end);
+  if (until <= from) return events;
+  for (const seg of songSegments(state, from, until)) {
+    const shift = seg.globalAt - seg.a;
+    for (const e of arrangementEvents(project, seg.a, seg.b)) events.push({ kind: 'note', ...e, tick: e.tick + shift });
+    if (metronome || state.forceClick) {
+      for (const c of metronomeEvents(project.timeSig, seg.a, seg.b)) events.push({ ...c, tick: c.tick + shift });
+    }
+  }
+  return events.sort((a, b) => a.tick - b.tick);
+}
+
 export function collectEvents(
   project: Project,
   state: PlayState,
@@ -94,6 +169,7 @@ export function collectEvents(
   to: Tick,
   metronome: boolean,
 ): ScheduledEvent[] {
+  if (state.mode === 'arrangement') return arrangementCollect(project, state, from, to, metronome);
   const events: ScheduledEvent[] = [];
   const end = playbackEnd(project, state);
   const until = end === null ? to : Math.min(to, end);

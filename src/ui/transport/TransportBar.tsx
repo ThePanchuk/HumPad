@@ -26,6 +26,7 @@ export function TransportBar() {
   const metronome = useUi((s) => s.metronome);
   const playAll = useUi((s) => s.playAll);
   const sidebarOpen = useUi((s) => s.sidebarOpen);
+  const view = useUi((s) => s.view);
   const posRef = useRef<HTMLSpanElement>(null);
 
   // Positionsanzeige direkt per rAF, ohne React-Renders.
@@ -34,7 +35,7 @@ export function TransportBar() {
     let last = '';
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const t = engine.playheadTick(uiStore.getState().activeClipId);
+      const t = engine.songTick() ?? engine.playheadTick(uiStore.getState().activeClipId);
       const text = formatPosition(t ?? 0, timeSig);
       if (text !== last && posRef.current) {
         posRef.current.textContent = text;
@@ -56,6 +57,24 @@ export function TransportBar() {
       >
         <Icon name="menu" />
       </button>
+      <div className="seg viewswitch" role="group" aria-label="Ansicht">
+        <button
+          className={`btn ${view === 'timeline' ? 'on' : ''}`}
+          aria-pressed={view === 'timeline'}
+          onClick={() => cmd.setView('timeline')}
+          title="Zeitleiste: Clips anordnen (Z)"
+        >
+          <Icon name="timeline" /> <span className="lbl">Zeitleiste</span>
+        </button>
+        <button
+          className={`btn ${view === 'clip' ? 'on' : ''}`}
+          aria-pressed={view === 'clip'}
+          onClick={() => cmd.setView('clip')}
+          title="Clip-Editor: Noten bzw. Schritte bearbeiten (E)"
+        >
+          <Icon name="pencil" /> <span className="lbl">Clip</span>
+        </button>
+      </div>
       <button
         className={`btn play ${playing ? 'on' : ''}`}
         onClick={() => void cmd.togglePlay()}

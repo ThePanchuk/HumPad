@@ -9,7 +9,42 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
-## Etappe 4 – Summen → Noten ✅ (wartet auf Feedback)
+## Etappe 5 – Bearbeitungsansicht ✅ (wartet auf Feedback)
+
+Umgesetzt:
+- Ansichtsumschalter „Zeitleiste“ / „Clip“ (Tasten Z / E). Projekte mit Arrangement öffnen in der Zeitleiste.
+  Play spielt in der Zeitleiste das Arrangement, im Clip-Editor wie bisher die Clips.
+- Zeitleiste (Canvas, `src/ui/timeline/`): Spuren mit Kopf, Taktlineal, Mini-Noten bzw. Drum-Punkte in den Clips,
+  sichtbare Nähte, wo sich ein Clip wiederholt, Abspielkopf, Zoom (Strg+Mausrad, Buttons, zwei Finger),
+  Scrollen (Mausrad, mittlere Taste, zwei Finger).
+- Lineal: Klick setzt die Startmarke, Ziehen setzt den Loop-Bereich (Taktraster). Schleife-Button schaltet ihn.
+- Werkzeugleiste mit eigenen Werkzeugen:
+  - Zeiger: Klick in eine Spur setzt den gewählten Clip, Ziehen verschiebt (auch auf andere Spur gleicher Art –
+    dort entsteht eine Clip-Kopie), Strg+Ziehen kopiert, Ränder trimmen, Doppelklick öffnet im Editor,
+    Rechtsklick entfernt, Umschalt-Klick erweitert die Auswahl.
+  - Strecken: Ende ziehen = Noten proportional langsamer bzw. schneller (Tonhöhe bleibt), rastet standardmäßig
+    auf ganze Takte („Strecken auf Takte“, Alt hebt auf); Geisterrahmen mit Faktor beim Ziehen.
+    Wird der Clip noch woanders benutzt, bekommt die Platzierung eine eigene Kopie. Tonhöhenkurve wird mitskaliert.
+  - Schneiden: Klick teilt, Ziehen entfernt einen Bereich (nicht-destruktiv).
+  - Trimmen: Anfang/Ende kürzen ohne Tempoänderung; Verlängern über das Clip-Ende wiederholt ihn.
+  - Radierer (für Touch): Klick oder Ziehen entfernt Clips.
+- Raster der Zeitleiste: Takt, 1/4, 1/8, 1/16. Duplizieren (Strg+D), Entfernen (Entf), Strg+A, Escape.
+- Clip-Leiste: Clips der gewählten Spur mit Nutzungszahl; wählen, im Editor öffnen (Doppelklick), neu, kopieren,
+  umbenennen, löschen (mit Rückfrage, wenn platziert; der letzte Clip einer Spur bleibt).
+- „Alle Spuren“ im Clip-Editor spielt je Spur den zuletzt gewählten Clip.
+- Handy-Beispiel hat ein 8-Takt-Arrangement (Melodie zweimal, Bass und Beat durchgehend, Loop 8 Takte).
+
+Geprüft: 110 Unit-Tests grün (neu: Fenster/Versatz/Wiederholung, Ereignisse in Song-Ticks, Swing, Schneiden,
+Bereich entfernen, Trimmen, Strecken/Stauchen inkl. Ausschnitt, Unabhängig-Machen und Kurve, Spurwechsel,
+Duplizieren, Clips verwalten, Loop-Übergänge, Startmarke, Metronom-Betonung, alles auch im Store mit Undo).
+Im Browser: alle Werkzeuge per Zeiger-Ereignissen, Lineal, Doppelklick, Undo, Wiedergabe mit Loop, Handygröße.
+Gefunden und behoben: structuredClone scheiterte an Immer-Entwürfen (Strecken/Spurwechsel ging im Browser nicht).
+
+Offen / Ideen:
+- Auswahlrahmen in der Zeitleiste (bisher Umschalt-Klick, Strg+A).
+- Spuren in der Zeitleiste umsortieren.
+
+## Etappe 4 – Summen → Noten ✅
 
 Umgesetzt:
 - Aufnahme-Dialog (Button „Summen“, Taste R): Mithören „Nur Metronom“ oder „Metronom + Spuren“,

@@ -90,3 +90,45 @@ describe('Vorzähler-Versatz', () => {
     expect(playbackEnd(p, { ...state, loop: false })).toBe(3840);
   });
 });
+
+describe('Arrangement-Wiedergabe', () => {
+  async function song() {
+    const { placeClip } = await import('../../src/model/ops/arrangement');
+    const p = structuredClone(createProject());
+    const clip = Object.values(p.clips)[0];
+    clip.length = 1920;
+    clip.notes = [createNote(60, 0, 240), createNote(67, 960, 240)];
+    placeClip(p, clip.id, 0, 3840); // 2 Takte, Clip wiederholt sich
+    return p;
+  }
+  const notes = (ev: ReturnType<typeof collectEvents>) => ev.filter((e) => e.kind === 'note').map((e) => e.tick);
+
+  it('spielt ab der Startmarke und endet mit der letzten Platzierung', async () => {
+    const p = await song();
+    const state = { mode: 'arrangement' as const, start: 960, loop: null };
+    expect(notes(collectEvents(p, state, 0, 10000, false))).toEqual([0, 960, 1920]);
+    expect(playbackEnd(p, state)).toBe(2880);
+  });
+
+  it('wiederholt den Loop-Bereich nahtlos', async () => {
+    const { songSegments, songPosition } = await import('../../src/audio/events');
+    const p = await song();
+    const state = { mode: 'arrangement' as const, start: 0, loop: { start: 1920, end: 3840 } };
+    // Start liegt vor dem Loop → beginnt am Loop-Anfang
+    expect(songPosition(state, 0)).toBe(1920);
+    expect(songPosition(state, 2000)).toBe(2000);
+    expect(songSegments(state, 1800, 2000)).toEqual([
+      { a: 3720, b: 3840, globalAt: 1800 },
+      { a: 1920, b: 2000, globalAt: 1920 },
+    ]);
+    expect(notes(collectEvents(p, state, 0, 3840 * 2, false))).toEqual([0, 960, 1920, 2880, 3840, 4800, 5760, 6720]);
+    expect(playbackEnd(p, state)).toBeNull();
+  });
+
+  it('setzt Metronom-Betonungen nach Song-Takten', async () => {
+    const p = await song();
+    const state = { mode: 'arrangement' as const, start: 960, loop: null, forceClick: true };
+    const clicks = collectEvents(p, state, 0, 1920, false).filter((e) => e.kind === 'click');
+    expect(clicks.map((c) => (c.kind === 'click' ? c.accent : null))).toEqual([false, false, true, false]);
+  });
+});

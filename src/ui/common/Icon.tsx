@@ -17,6 +17,13 @@ const PATHS = {
   magnet: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  cursor: 'M5 3l14 8-6 1.5L10 19z',
+  stretch: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4M10 5v14M14 5v14',
+  scissors: 'M6 7a2.5 2.5 0 1 0 .01 0M6 17a2.5 2.5 0 1 0 .01 0M8 8.5 20 18M8 15.5 20 6',
+  trim: 'M8 4H5v16h3M16 4h3v16h-3M10 12h4',
+  eraser: 'M4 16l9-9 6 6-6 6H8zM9 11l6 6M13 19h7',
+  copy: 'M8 8h11v11H8zM5 16V5h11',
+  timeline: 'M3 6h8M13 6h8M3 12h5M10 12h11M3 18h12M17 18h4',
   layers: 'M12 4 3 9l9 5 9-5zM3 14l9 5 9-5',
   wand: 'M5 19 15 9M14 4v3M19 9h-3M17.5 5.5 16 7M9 4l.7 1.6L11 6l-1.3.4L9 8l-.7-1.6L7 6l1.3-.4z',
 } as const;

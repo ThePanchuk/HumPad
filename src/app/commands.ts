@@ -6,7 +6,7 @@ import { quantizeNotes } from '../model/ops/quantize';
 import { floorTick, gridTicks, ticksPerBar } from '../model/time';
 import { getPattern } from '../model/drumPatterns';
 import { patternNotes } from '../model/ops/steps';
-import { addDrumTrack, addInstrumentTrack, mainClipIds, removeTrack, renameTrack, setTrackPreset } from '../model/ops/tracks';
+import { addDrumTrack, addInstrumentTrack, removeTrack, renameTrack, setTrackPreset } from '../model/ops/tracks';
 import type { Clip, Key, Note, TimeSignature, TrackId } from '../model/types';
 import type { PlayState } from '../audio/events';
 import { forgetFileHandle, openProjectFile, saveProjectFile } from '../persistence/fileio';
@@ -50,13 +50,32 @@ function selectedIds(): Set<string> {
 
 // ── Transport ────────────────────────────────────────────────────────────
 
-/** Gespielt wird der aktive Clip – oder der Hauptclip jeder Spur, wenn „Alle Spuren“ an ist. */
+/**
+ * Zeitleiste: Arrangement ab Startmarke (Loop-Bereich, falls an).
+ * Clip-Editor: der aktive Clip – oder je Spur der zuletzt gewählte Clip, wenn „Alle Spuren“ an ist.
+ */
 function playState(): PlayState | null {
+  const p = ps().project;
+  if (ui().view === 'timeline') {
+    return {
+      mode: 'arrangement',
+      start: ui().arrStart,
+      loop: p.loop.enabled ? { start: p.loop.start, end: p.loop.end } : null,
+    };
+  }
   const clip = activeClip();
   if (!clip) return null;
-  const clipIds = ui().playAll ? mainClipIds(ps().project) : [clip.id];
+  const clipIds = ui().playAll ? p.tracks.map((t) => currentClipOf(t.id)).filter((id): id is string => !!id) : [clip.id];
   if (!clipIds.includes(clip.id)) clipIds.push(clip.id);
-  return { mode: 'clips', clipIds, loop: ps().project.loop.enabled };
+  return { mode: 'clips', clipIds, loop: p.loop.enabled };
+}
+
+/** Zuletzt gewählter Clip einer Spur (sonst ihr erster). */
+export function currentClipOf(trackId: TrackId): string | undefined {
+  const p = ps().project;
+  const remembered = ui().trackClip[trackId];
+  if (remembered && p.clips[remembered]?.trackId === trackId) return remembered;
+  return Object.values(p.clips).find((c) => c.trackId === trackId)?.id;
 }
 
 /** Nach Spur- oder Clipwechsel die laufende Wiedergabe anpassen. */
@@ -134,10 +153,30 @@ export function renameProject(name: string): void {
 // ── Spuren ───────────────────────────────────────────────────────────────
 
 export function selectTrack(trackId: TrackId): void {
-  const p = ps().project;
-  const clip = Object.values(p.clips).find((c) => c.trackId === trackId);
-  ui().set({ activeTrackId: trackId, activeClipId: clip?.id ?? null, selection: new Set() });
+  ui().set({ activeTrackId: trackId, activeClipId: currentClipOf(trackId) ?? null, selection: new Set() });
   refreshPlayState();
+}
+
+/** Clip zum aktuellen machen (Spur folgt). Optional gleich im Editor öffnen. */
+export function selectClip(clipId: string, open = false): void {
+  const clip = ps().project.clips[clipId];
+  if (!clip) return;
+  const switching = open && ui().view !== 'clip';
+  if (switching) engine.stop();
+  ui().set({
+    activeClipId: clipId,
+    activeTrackId: clip.trackId,
+    selection: new Set(),
+    trackClip: { ...ui().trackClip, [clip.trackId]: clipId },
+    ...(open ? { view: 'clip' as const } : {}),
+  });
+  refreshPlayState();
+}
+
+export function setView(view: 'timeline' | 'clip'): void {
+  if (ui().view === view) return;
+  engine.stop();
+  ui().set({ view });
 }
 
 export function addTrack(presetId = 'classic-piano'): void {

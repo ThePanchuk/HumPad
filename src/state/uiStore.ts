@@ -1,10 +1,13 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { GridId } from '../model/time';
-import type { ClipId, NoteId, TrackId } from '../model/types';
+import type { ClipId, NoteId, PlacementId, Tick, TrackId } from '../model/types';
 
 // Ansichtszustand – nicht Teil des Projekts, nicht im Undo.
 
 export type PianoTool = 'draw' | 'select';
+export type ArrTool = 'pointer' | 'stretch' | 'cut' | 'trim' | 'erase';
+export type ArrGrid = 'bar' | '1/4' | '1/8' | '1/16';
+export type View = 'timeline' | 'clip';
 
 export interface UiState {
   activeTrackId: TrackId | null;
@@ -28,6 +31,19 @@ export interface UiState {
   /** Zuletzt gezeichnete Notenlänge (Ticks) – neue Noten übernehmen sie. */
   lastNoteLength: number;
   status: string;
+  /** Hauptansicht: Zeitleiste (Arrangement) oder Clip-Editor (Piano-Roll/Step-Sequencer). */
+  view: View;
+  arrTool: ArrTool;
+  arrGrid: ArrGrid;
+  /** Strecken/Stauchen rastet auf ganze Takte ein. */
+  stretchBars: boolean;
+  /** Zeitleiste: Pixel pro Viertelnote. */
+  arrZoom: number;
+  arrSelection: Set<PlacementId>;
+  /** Startmarke der Zeitleiste (Song-Tick). */
+  arrStart: Tick;
+  /** Zuletzt gewählter Clip je Spur – wird beim Klicken in die Spur gesetzt. */
+  trackClip: Record<TrackId, ClipId>;
   /** Schmale Bildschirme: Seitenleiste als ausklappbares Menü. */
   sidebarOpen: boolean;
 
@@ -58,6 +74,14 @@ export function createUiStore(): UiStore {
     lastNoteLength: 240,
     status: '',
     sidebarOpen: false,
+    view: 'clip',
+    arrTool: 'pointer',
+    arrGrid: 'bar',
+    stretchBars: true,
+    arrZoom: coarse ? 20 : 24,
+    arrSelection: new Set(),
+    arrStart: 0,
+    trackClip: {},
     set: (partial) => set(partial),
   }));
 }

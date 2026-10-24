@@ -1,3 +1,4 @@
+import * as arr from '../app/arrangeCommands';
 import * as cmd from '../app/commands';
 import { uiStore } from '../app/singletons';
 import { dialogStore } from './common/dialog';
@@ -40,6 +41,10 @@ export function installKeyboard(): () => void {
     const k = e.key.toLowerCase();
     let handled = true;
 
+    if (uiStore.getState().view === 'timeline' && handleTimelineKeys(e, ctrl, k)) {
+      e.preventDefault();
+      return;
+    }
     if (ctrl) {
       if (k === 'z' && !e.shiftKey) cmd.undo();
       else if (k === 'y' || (k === 'z' && e.shiftKey)) cmd.redo();
@@ -103,6 +108,16 @@ export function installKeyboard(): () => void {
   };
 }
 
+/** Zeitleiste: Auswahl löschen, duplizieren, alles wählen. */
+function handleTimelineKeys(e: KeyboardEvent, ctrl: boolean, k: string): boolean {
+  if (ctrl && k === 'a') arr.selectAllPlacements();
+  else if (ctrl && k === 'd') arr.duplicateSelectedPlacements();
+  else if (!ctrl && (e.key === 'Delete' || e.key === 'Backspace')) arr.deleteSelectedPlacements();
+  else if (!ctrl && e.key === 'Escape') uiStore.getState().set({ arrSelection: new Set() });
+  else return false;
+  return true;
+}
+
 function handleLetter(k: string): boolean {
   const ui = uiStore.getState();
   switch (k) {
@@ -117,6 +132,12 @@ function handleLetter(k: string): boolean {
       return true;
     case 'r':
       openRecordDialog();
+      return true;
+    case 'z':
+      cmd.setView('timeline');
+      return true;
+    case 'e':
+      cmd.setView('clip');
       return true;
     case 'l':
       cmd.toggleLoop();

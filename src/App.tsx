@@ -8,6 +8,7 @@ import { RollToolbar } from './ui/pianoroll/RollToolbar';
 import { PresetBrowser } from './ui/instruments/PresetBrowser';
 import { StepSequencer } from './ui/stepseq/StepSequencer';
 import { StepToolbar } from './ui/stepseq/StepToolbar';
+import { TimelineView, TIMELINE_HINT } from './ui/timeline/TimelineView';
 import { TopBar } from './ui/TopBar';
 import { TrackPanel } from './ui/tracks/TrackPanel';
 import { TransportBar } from './ui/transport/TransportBar';
@@ -34,6 +35,8 @@ export function App() {
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   const activeClipId = useUi((s) => s.activeClipId);
   const isDrums = useProject((p) => (activeClipId ? p.clips[activeClipId]?.kind === 'drums' : false));
+  const view = useUi((s) => s.view);
+  const arrTool = useUi((s) => s.arrTool);
 
   useEffect(() => installKeyboard(), []);
   // iOS gibt Audio erst nach touchend/click frei – beim ersten Tippen die Engine starten.
@@ -65,7 +68,9 @@ export function App() {
           <TrackPanel />
           <PresetBrowser />
         </aside>
-        {isDrums ? (
+        {view === 'timeline' ? (
+          <TimelineView />
+        ) : isDrums ? (
           <div className="editor">
             <StepToolbar />
             <StepSequencer />
@@ -83,7 +88,9 @@ export function App() {
         <span className="status" role="status">
           {status}
         </span>
-        <span className="hints">{(isDrums ? DRUM_HINTS : HINTS).join('   ·   ')}</span>
+        <span className="hints">
+          {view === 'timeline' ? TIMELINE_HINT(arrTool) : (isDrums ? DRUM_HINTS : HINTS).join('   ·   ')}
+        </span>
       </footer>
     </div>
   );

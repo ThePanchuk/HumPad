@@ -28,8 +28,18 @@ function ensureActive(project: Project): void {
 }
 
 ensureActive(projectStore.getState().project);
+uiStore.getState().set({ view: projectStore.getState().project.arrangement.length ? 'timeline' : 'clip' });
 projectStore.subscribe((s, prev) => {
   if (s.project !== prev.project) ensureActive(s.project);
+  // Neues oder geladenes Projekt: passende Ansicht wählen, Auswahl leeren
+  if (s.savedProject !== prev.savedProject && s.past.length === 0 && s.project === s.savedProject) {
+    uiStore.getState().set({
+      view: s.project.arrangement.length ? 'timeline' : 'clip',
+      arrSelection: new Set(),
+      arrStart: 0,
+      trackClip: {},
+    });
+  }
 });
 
 export function useProject<T>(selector: (p: Project) => T): T {

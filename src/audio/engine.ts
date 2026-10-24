@@ -2,7 +2,7 @@ import * as Tone from 'tone';
 import { PPQ, ticksToSeconds } from '../model/time';
 import type { ClipId, Project, Tick, Track, TrackId } from '../model/types';
 import type { ProjectStore } from '../state/projectStore';
-import { clipPosition, collectEvents, playbackEnd, type PlayState, type ScheduledEvent } from './events';
+import { clipPosition, collectEvents, playbackEnd, songPosition, type PlayState, type ScheduledEvent } from './events';
 import { getPreset, type Voice } from './instruments/registry';
 import { Scheduler } from './scheduler';
 
@@ -165,12 +165,20 @@ export class AudioEngine {
     return this.playState;
   }
 
+  /** Hörbare Song-Position in der Zeitleiste (nur bei Arrangement-Wiedergabe). */
+  songTick(): Tick | null {
+    if (!this.playState || this.playState.mode !== 'arrangement' || !this.ready) return null;
+    if (Tone.getTransport().state !== 'started') return null;
+    return songPosition(this.playState, Math.max(0, Tone.getTransport().getTicksAtTime(Tone.immediate())));
+  }
+
   /** Hörbare Position (ohne Look-ahead) innerhalb eines Clips. */
   playheadTick(clipId: ClipId | null): Tick | null {
-    if (!this.playState || !this.ready || !clipId) return null;
+    if (!this.playState || this.playState.mode !== 'clips' || !this.ready || !clipId) return null;
     const transport = Tone.getTransport();
     if (transport.state !== 'started') return null;
     const global = transport.getTicksAtTime(Tone.immediate()) - (this.playState.offset ?? 0);
+    if (!this.playState.clipIds.includes(clipId)) return null;
     const clip = this.project.clips[clipId];
     return clip && global >= 0 ? clipPosition(global, clip.length, this.playState.loop) : null;
   }

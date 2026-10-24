@@ -1,5 +1,6 @@
 import { createNote, createProject } from './factory';
 import { getPattern } from './drumPatterns';
+import { placeClip } from './ops/arrangement';
 import { patternNotes } from './ops/steps';
 import { addDrumTrack, addInstrumentTrack } from './ops/tracks';
 import type { Project } from './types';
@@ -30,5 +31,13 @@ export function createDemoProject(): Project {
 
   const drums = addDrumTrack(p, 'kit-acoustic', 4);
   p.clips[drums.clipId].notes = patternNotes(getPattern('pop-rock')!, p.clips[drums.clipId].length, p.timeSig);
+
+  // Zeitleiste: Beat und Bass laufen 8 Takte, die Melodie kommt zweimal
+  const bar = 4 * Q;
+  placeClip(p, drums.clipId, 0, 8 * bar);
+  placeClip(p, clipId, 0, 8 * bar);
+  placeClip(p, melody.id, 0);
+  placeClip(p, melody.id, 4 * bar);
+  p.loop = { enabled: true, start: 0, end: 8 * bar };
   return p;
 }
