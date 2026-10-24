@@ -13,9 +13,14 @@ export function TrackPanel() {
     <section className="panel tracks" aria-label="Spuren">
       <header className="panel-head">
         <h2>Spuren</h2>
-        <button className="btn small" onClick={() => cmd.addTrack()} title="Neue Instrument-Spur">
-          <Icon name="plus" size={16} /> Spur
-        </button>
+        <div className="group">
+          <button className="btn small" onClick={() => cmd.addTrack()} title="Neue Instrument-Spur">
+            <Icon name="plus" size={16} /> Instrument
+          </button>
+          <button className="btn small" onClick={() => cmd.addDrums()} title="Neue Drum-Spur mit Step-Sequencer">
+            <Icon name="plus" size={16} /> Drums
+          </button>
+        </div>
       </header>
       <ul className="track-list">
         {tracks.map((t) => (

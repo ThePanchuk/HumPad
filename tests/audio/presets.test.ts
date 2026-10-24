@@ -28,3 +28,21 @@ describe('Instrument-Presets', () => {
     expect(getPreset('gibtsnicht').id).toBe('basic-synth');
   });
 });
+
+describe('Drum-Kits', () => {
+  it('gibt es in allen fünf geforderten Varianten', async () => {
+    const { KITS } = await import('../../src/audio/drums/kits');
+    expect(KITS.map((k) => k.id)).toEqual(['kit-808', 'kit-909', 'kit-acoustic', 'kit-8bit', 'kit-lofi']);
+  });
+  it('belegen jede Drum-Stimme', async () => {
+    const { KITS } = await import('../../src/audio/drums/kits');
+    const { DRUM_VOICES } = await import('../../src/model/drums');
+    for (const kit of KITS) {
+      for (const v of DRUM_VOICES) expect(kit.pieces[v.id], `${kit.id}/${v.id}`).toBeDefined();
+    }
+  });
+  it('stehen als Kategorie „drums“ in der Preset-Liste', () => {
+    expect(PRESETS.filter((p) => p.category === 'drums')).toHaveLength(5);
+    expect(getPreset('kit-gibtsnicht').id).toBe('kit-808');
+  });
+});

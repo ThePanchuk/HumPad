@@ -38,9 +38,12 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
   `voices.ts` = Hüllen (`synthVoice`, `lfsrNoiseVoice`). Neues Preset = Eintrag in `presets.ts`
   (Pegel auf ca. −22 dB RMS der Vorhör-Phrase angleichen). Wiedergabe: `PlayState` = Liste von
   Clips, die ab Tick 0 laufen und sich je nach eigener Länge wiederholen.
+  Drums: `drums/kits.ts` beschreibt Kits als Daten (PieceSpec je Stimme), `drums/pieces.ts` baut sie;
+  Kits erscheinen in der Registry als Kategorie `drums` und sind normale Voices (Tonhöhe = Stimme).
 - `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
   (alle Aktionen für UI, Tastatur, Test-Harness).
-- `src/ui/` – React-Komponenten; Piano-Roll zeichnet per Canvas (`pianoroll/view.ts` ist reine
+- `src/ui/` – React-Komponenten; Step-Sequencer (`stepseq/`) ist DOM-basiert, Schritte = Sicht auf die
+  Noten eines Drum-Clips (`model/ops/steps.ts`, Vorlagen in `model/drumPatterns.ts`). Piano-Roll zeichnet per Canvas (`pianoroll/view.ts` ist reine
   Geometrie + Zeichnen, `PianoRoll.tsx` die Eingabe). `keyboard.ts` = zentrale Kürzel.
 - `src/persistence/` – JSON-Datei (File System Access API, Fallback Download).
 

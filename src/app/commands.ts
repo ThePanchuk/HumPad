@@ -4,7 +4,9 @@ import { cloneNotes, deleteNotes, moveNotes, selectionSpan, sortNotes } from '..
 import { clampBpm, setClipBars, setTimeSignature } from '../model/ops/project';
 import { quantizeNotes } from '../model/ops/quantize';
 import { floorTick, gridTicks, ticksPerBar } from '../model/time';
-import { addInstrumentTrack, mainClipIds, removeTrack, renameTrack, setTrackPreset } from '../model/ops/tracks';
+import { getPattern } from '../model/drumPatterns';
+import { patternNotes } from '../model/ops/steps';
+import { addDrumTrack, addInstrumentTrack, mainClipIds, removeTrack, renameTrack, setTrackPreset } from '../model/ops/tracks';
 import type { Clip, Key, Note, TimeSignature, TrackId } from '../model/types';
 import type { PlayState } from '../audio/events';
 import { forgetFileHandle, openProjectFile, saveProjectFile } from '../persistence/fileio';
@@ -145,6 +147,48 @@ export function addTrack(presetId = 'classic-piano'): void {
     created.trackId = addInstrumentTrack(p, presetId, bars).trackId;
   });
   if (created.trackId) selectTrack(created.trackId);
+}
+
+export function addDrums(kitId = 'kit-808'): void {
+  const bars = activeClip() ? Math.round(activeClip()!.length / ticksPerBar(ps().project.timeSig)) : 2;
+  const created = { trackId: '' };
+  ps().dispatch('Drum-Spur hinzufügen', (p) => {
+    created.trackId = addDrumTrack(p, kitId, bars).trackId;
+  });
+  if (created.trackId) selectTrack(created.trackId);
+}
+
+/** Ersetzt den aktiven Drum-Clip durch eine Vorlage (ein Undo-Schritt). */
+export function applyDrumPattern(patternId: string): void {
+  const clip = activeClip();
+  const pattern = getPattern(patternId);
+  if (!clip || clip.kind !== 'drums' || !pattern) return;
+  ps().dispatch('Beat-Vorlage einfügen', (p) => {
+    const c = p.clips[clip.id];
+    c.notes = patternNotes(pattern, c.length, p.timeSig);
+    c.swing = pattern.swing;
+  });
+  status(`Vorlage „${pattern.name}“ eingefügt – Strg+Z macht es rückgängig`);
+}
+
+export function setSwing(swing: number): void {
+  const clip = activeClip();
+  if (!clip) return;
+  ps().dispatch(
+    'Swing ändern',
+    (p) => {
+      p.clips[clip.id].swing = Math.min(1, Math.max(0, swing));
+    },
+    { coalesceKey: `swing-${clip.id}` },
+  );
+}
+
+export function clearActiveClip(): void {
+  const clip = activeClip();
+  if (!clip || clip.notes.length === 0) return;
+  editNotes('Clip leeren', () => []);
+  clearSelection();
+  status('Clip geleert – Strg+Z holt die Noten zurück');
 }
 
 export async function deleteTrack(trackId: TrackId): Promise<void> {

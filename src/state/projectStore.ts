@@ -32,7 +32,8 @@ export interface ProjectState {
 
   dispatch(label: string, recipe: (draft: Draft<Project>) => void, opts?: DispatchOptions): void;
   begin(label: string): void;
-  commit(): void;
+  /** Schließt die Transaktion; optional mit genauerem Namen für den Undo-Schritt. */
+  commit(label?: string): void;
   cancel(): void;
   undo(): void;
   redo(): void;
@@ -85,14 +86,15 @@ export function createProjectStore(initial: Project = createProject()): ProjectS
       set({ txn: { label, patches: [], inverse: [], time: Date.now() } });
     },
 
-    commit() {
+    commit(label) {
       const { txn, past } = get();
       if (!txn) return;
       if (txn.patches.length === 0) {
         set({ txn: null });
         return;
       }
-      set({ txn: null, past: [...past, txn].slice(-HISTORY_LIMIT), future: [] });
+      const entry = label ? { ...txn, label } : txn;
+      set({ txn: null, past: [...past, entry].slice(-HISTORY_LIMIT), future: [] });
     },
 
     cancel() {

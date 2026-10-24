@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import * as cmd from '../../app/commands';
 import { useProject, useUi } from '../../app/singletons';
-import { CATEGORIES, getPreset, PRESETS, type InstrumentCategory } from '../../audio/instruments/registry';
+import {
+  CATEGORIES,
+  DRUM_CATEGORY,
+  getPreset,
+  PRESETS,
+  type InstrumentCategory,
+} from '../../audio/instruments/registry';
 import { Icon } from '../common/Icon';
 
 /** Klangfarben der aktiven Spur: Klick wählt und spielt an, ▶ hört nur vor. */
@@ -15,16 +21,18 @@ export function PresetBrowser() {
   useEffect(() => setCategory(getPreset(currentId).category), [activeTrackId]);
 
   if (!track) return null;
-  const list = PRESETS.filter((p) => p.category === category);
+  const isDrums = track.kind === 'drums';
+  const shown = isDrums ? DRUM_CATEGORY.id : category;
+  const list = PRESETS.filter((p) => p.category === shown);
 
   return (
     <section className="panel presets" aria-label="Klangfarbe">
       <header className="panel-head">
         <h2>
-          Klangfarbe <span className="for">für {track.name}</span>
+          {isDrums ? 'Drum-Kit' : 'Klangfarbe'} <span className="for">für {track.name}</span>
         </h2>
       </header>
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" hidden={isDrums}>
         {CATEGORIES.map((c) => (
           <button
             key={c.id}

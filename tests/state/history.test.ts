@@ -93,3 +93,15 @@ describe('Undo/Redo', () => {
     expect(store.getState().past).toHaveLength(1);
   });
 });
+
+describe('Transaktionsnamen', () => {
+  it('übernimmt beim Abschluss einen genaueren Namen', () => {
+    const store = createProjectStore(createProject());
+    store.getState().begin('Schritte bearbeiten');
+    store.getState().dispatch('x', (p) => {
+      p.bpm = 99;
+    });
+    store.getState().commit('Anschlag ändern');
+    expect(store.getState().past.at(-1)?.label).toBe('Anschlag ändern');
+  });
+});

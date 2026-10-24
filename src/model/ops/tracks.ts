@@ -19,10 +19,22 @@ export function addInstrumentTrack(
   return { trackId: track.id, clipId: clip.id };
 }
 
-function nextTrackName(p: Project): string {
+/** Neue Drum-Spur mit leerem Drum-Clip. */
+export function addDrumTrack(p: Project, kitId: string, bars: number): { trackId: TrackId; clipId: ClipId } {
+  const track = createTrack('drums', p.tracks.length, nextTrackName(p, 'Drums'));
+  track.instrument = { presetId: kitId };
+  const beats = Object.values(p.clips).filter((c) => c.kind === 'drums').length;
+  const clip = createClip(track, Math.max(1, Math.round(bars)), p.timeSig, `Beat ${beats + 1}`);
+  p.tracks.push(track);
+  p.clips[clip.id] = clip;
+  return { trackId: track.id, clipId: clip.id };
+}
+
+function nextTrackName(p: Project, base = 'Spur'): string {
   const used = new Set(p.tracks.map((t) => t.name));
-  for (let i = p.tracks.length + 1; ; i++) {
-    const name = `Spur ${i}`;
+  const start = base === 'Spur' ? p.tracks.length + 1 : 1;
+  for (let i = start; ; i++) {
+    const name = `${base} ${i}`;
     if (!used.has(name)) return name;
   }
 }
@@ -42,7 +54,7 @@ export function removeTrack(p: Project, trackId: TrackId): boolean {
 
 export function setTrackPreset(p: Project, trackId: TrackId, presetId: string): void {
   const track = p.tracks.find((t) => t.id === trackId);
-  if (track && track.kind === 'instrument') track.instrument = { presetId };
+  if (track) track.instrument = { presetId };
 }
 
 export function renameTrack(p: Project, trackId: TrackId, name: string): void {

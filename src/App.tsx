@@ -1,13 +1,23 @@
 import { useEffect } from 'react';
-import { engine, projectStore, uiStore, useUi } from './app/singletons';
+import { engine, projectStore, uiStore, useProject, useUi } from './app/singletons';
 import { DialogHost } from './ui/common/dialog';
 import { installKeyboard } from './ui/keyboard';
 import { PianoRoll } from './ui/pianoroll/PianoRoll';
 import { RollToolbar } from './ui/pianoroll/RollToolbar';
 import { PresetBrowser } from './ui/instruments/PresetBrowser';
+import { StepSequencer } from './ui/stepseq/StepSequencer';
+import { StepToolbar } from './ui/stepseq/StepToolbar';
 import { TopBar } from './ui/TopBar';
 import { TrackPanel } from './ui/tracks/TrackPanel';
 import { TransportBar } from './ui/transport/TransportBar';
+
+const DRUM_HINTS = [
+  'Klick: Schritt an/aus',
+  'In der Zeile ziehen: mehrere setzen bzw. löschen',
+  'Senkrecht ziehen: Anschlag',
+  'Umschalt+Klick: betont',
+  'Name anklicken: anhören',
+];
 
 const HINTS = [
   'Klick: Note setzen · Ziehen: Länge',
@@ -21,6 +31,8 @@ const HINTS = [
 export function App() {
   const status = useUi((s) => s.status);
   const sidebarOpen = useUi((s) => s.sidebarOpen);
+  const activeClipId = useUi((s) => s.activeClipId);
+  const isDrums = useProject((p) => (activeClipId ? p.clips[activeClipId]?.kind === 'drums' : false));
 
   useEffect(() => installKeyboard(), []);
   // iOS gibt Audio erst nach touchend/click frei – beim ersten Tippen die Engine starten.
@@ -52,17 +64,24 @@ export function App() {
           <TrackPanel />
           <PresetBrowser />
         </aside>
-        <div className="editor">
-          <RollToolbar />
-          <PianoRoll />
-        </div>
+        {isDrums ? (
+          <div className="editor">
+            <StepToolbar />
+            <StepSequencer />
+          </div>
+        ) : (
+          <div className="editor">
+            <RollToolbar />
+            <PianoRoll />
+          </div>
+        )}
       </div>
       <DialogHost />
       <footer className="statusbar">
         <span className="status" role="status">
           {status}
         </span>
-        <span className="hints">{HINTS.join('   ·   ')}</span>
+        <span className="hints">{(isDrums ? DRUM_HINTS : HINTS).join('   ·   ')}</span>
       </footer>
     </div>
   );

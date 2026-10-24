@@ -67,12 +67,12 @@ describe('Spuren', () => {
 });
 
 describe('Beispielprojekt', () => {
-  it('ist ein gültiges Projekt mit Melodie und Bass', async () => {
+  it('ist ein gültiges Projekt mit Melodie, Bass und Beat', async () => {
     const { createDemoProject } = await import('../../src/model/demo');
     const { parseProject } = await import('../../src/model/schema');
     const p = createDemoProject();
     expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
-    expect(p.tracks.map((t) => t.name)).toEqual(['Melodie', 'Bass']);
+    expect(p.tracks.map((t) => t.name)).toEqual(['Melodie', 'Bass', 'Drums 1']);
     expect(Object.values(p.clips).every((c) => c.notes.every((n) => n.start + n.duration <= c.length))).toBe(true);
   });
 });

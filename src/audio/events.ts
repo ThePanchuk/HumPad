@@ -1,5 +1,8 @@
 import { ticksPerBar, ticksPerBeat } from '../model/time';
+import { STEP_TICKS, swingOffset } from '../model/ops/steps';
 import type { Clip, ClipId, Project, Tick, TimeSignature, TrackId } from '../model/types';
+
+const SWING_MAX = STEP_TICKS / 2;
 
 // Reine Ereignislogik: Welche Noten/Klicks fallen in ein Fenster der globalen
 // Transport-Zeit? Der Transport läuft linear (ohne Tone-Loop); Wiederholungen
@@ -30,13 +33,15 @@ export function clipEvents(clip: Clip, from: Tick, to: Tick, loop: boolean): Not
   const len = clip.length;
   const out: NoteEvent[] = [];
   if (to <= from || len <= 0) return out;
-  const firstCycle = loop ? Math.floor(from / len) : 0;
+  // Swing verschiebt nur Drum-Noten auf der zweiten Sechzehntel eines Achtels (höchstens 60 Ticks).
+  const swing = (start: Tick) => (clip.kind === 'drums' && clip.swing ? swingOffset(start, clip.swing) : 0);
+  const firstCycle = loop ? Math.floor((from - SWING_MAX) / len) : 0;
   const lastCycle = loop ? Math.floor((to - 1) / len) : 0;
   for (let c = firstCycle; c <= lastCycle; c++) {
     const base = c * len;
     for (const n of clip.notes) {
       if (n.start >= len) continue; // hinter dem Clip-Ende: stumm
-      const t = base + n.start;
+      const t = base + n.start + swing(n.start);
       if (t < from || t >= to) continue;
       out.push({
         kind: 'note',

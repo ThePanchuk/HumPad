@@ -1,5 +1,7 @@
 import { createNote, createProject } from './factory';
-import { addInstrumentTrack } from './ops/tracks';
+import { getPattern } from './drumPatterns';
+import { patternNotes } from './ops/steps';
+import { addDrumTrack, addInstrumentTrack } from './ops/tracks';
 import type { Project } from './types';
 
 /** Beispielprojekt für die Handy-Testversion: „Alle meine Entchen“ (Volkslied) mit Bass. */
@@ -25,5 +27,8 @@ export function createDemoProject(): Project {
   bassTrack.name = 'Bass';
   p.clips[clipId].name = 'Bass 1';
   p.clips[clipId].notes = [36, 43, 41, 36].map((pitch, bar) => createNote(pitch, bar * 4 * Q, 4 * Q - 40, 0.9));
+
+  const drums = addDrumTrack(p, 'kit-acoustic', 4);
+  p.clips[drums.clipId].notes = patternNotes(getPattern('pop-rock')!, p.clips[drums.clipId].length, p.timeSig);
   return p;
 }

@@ -201,15 +201,14 @@ export class AudioEngine {
     }
     clearTimeout(entry.timer);
     const preset = getPreset(presetId);
-    const step = 0.22;
     const start = Tone.now() + 0.03;
     const single = preset.previewNotes.every((c) => c.length === 1);
+    const step = preset.previewStep ?? (single ? 0.22 : 1);
     preset.previewNotes.forEach((chord, i) => {
-      const dur = single ? step * 0.85 : 0.9;
-      const at = start + i * (single ? step : 1);
-      for (const pitch of chord) entry!.voice.play(pitch, dur, at, 0.8);
+      const dur = step * 0.9;
+      for (const pitch of chord) entry!.voice.play(pitch, dur, start + i * step, 0.8);
     });
-    const total = (single ? step : 1) * preset.previewNotes.length + 3;
+    const total = step * preset.previewNotes.length + 3;
     const e = entry;
     e.timer = window.setTimeout(() => {
       e.voice.dispose();

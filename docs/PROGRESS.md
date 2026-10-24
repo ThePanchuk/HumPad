@@ -9,6 +9,32 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Etappe 3 – Drums ✅ (wartet auf Feedback)
+
+Umgesetzt:
+- 11 Drum-Stimmen (`src/model/drums.ts`, GM-Nummern): Kick, Snare, Clap, Hi-Hat zu/offen, 3 Toms,
+  Crash, Ride, Percussion. Geschlossene Hi-Hat würgt die offene ab.
+- 5 synthetische Kits als Datenbeschreibung (`src/audio/drums/kits.ts`, Bausteine in `pieces.ts`):
+  808, 909, Akustisch, 8-Bit (BitCrusher), Lo-Fi (Verzerrung, BitCrusher, Tiefpass).
+  Pegel je Stimme im Browser gemessen und angeglichen (alle höchstens ca. 9 dB unter dem Kick).
+- Step-Sequencer für Drum-Clips (16 Schritte je 4/4-Takt, 12 bei 3/4 und 6/8): Klick an/aus,
+  in der Zeile ziehen = mehrere setzen/löschen, senkrecht ziehen = Anschlag (als Balkenhöhe sichtbar),
+  Umschalt+Klick = betont, Stimmenname = anhören, Abspielkopf, jede Geste ein benannter Undo-Schritt.
+- Swing pro Clip (0–100 %, max. 60 Ticks auf jeder zweiten Sechzehntel), wirkt beim Abspielen.
+- 7 Beat-Vorlagen: Four-on-the-Floor, Pop/Rock, Hip-Hop (mit Swing), Breakbeat, Trap, Reggaeton, Bossa Nova.
+- Drum-Spuren über „+ Drums“, Kit-Auswahl im Seitenmenü (nur Kits bei Drum-Spuren).
+- Drum-Clips sind normale Clips (Länge in Takten, eigene Schleifenlänge beim Abspielen).
+- Handy-Beispiel hat jetzt auch einen Beat (Akustisch, Pop/Rock).
+
+Geprüft: 66 Unit-Tests grün (neu: Schritte, Vorlagen, 3/4-Abschnitt, Swing, Drum-Spur, Kits),
+Typprüfung, Build. Im Browser: alle Gesten per Zeiger-Ereignissen, Vorlage über das Auswahlfeld,
+Swing-Zeitpunkt im Audio gemessen (448,4 ms statt 437,5 ms bei 240 BPM, wie berechnet),
+Pegel aller Kits und Stimmen, Handygröße (ein Takt passt ohne Scrollen). Klangqualität nur gemessen, nicht gehört.
+
+Offen / Ideen:
+- Stimmen einzeln stumm schalten oder lauter/leiser je Zeile.
+- Hi-Hat-Wirbel (32tel) sind im 16tel-Raster nicht möglich.
+
 ## Handy-Testversion (24.10.2026)
 
 - Privates Artefakt: https://claude.ai/artifact/53vv7k8VNFWZhvrQceXzaE (Fähigkeit `downloads` zum Speichern).

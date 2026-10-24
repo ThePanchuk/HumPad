@@ -61,6 +61,16 @@ describe('Ereignisse', () => {
     const { clipId } = addInstrumentTrack(p, 'chip-square', 3);
     expect(playbackEnd(p, { mode: 'clips', clipIds: [clip.id, clipId], loop: false })).toBe(3 * 1920);
   });
+  it('wendet Swing nur auf Drum-Clips an', () => {
+    const { clip } = setup();
+    clip.notes = [createNote(36, 0, 120), createNote(42, 120, 120), createNote(42, 240, 120)];
+    clip.swing = 1;
+    expect(clipEvents(clip, 0, 1920, true).map((e) => e.tick)).toEqual([0, 120, 240]);
+    clip.kind = 'drums';
+    expect(clipEvents(clip, 0, 1920, true).map((e) => e.tick)).toEqual([0, 180, 240]);
+    // Im zweiten Durchlauf ebenso
+    expect(clipEvents(clip, 1920, 3840, true).map((e) => e.tick)).toEqual([1920, 2100, 2160]);
+  });
   it('berechnet die Abspielkopf-Position', () => {
     expect(clipPosition(2000, 1920, true)).toBe(80);
     expect(clipPosition(2000, 1920, false)).toBe(1920);
