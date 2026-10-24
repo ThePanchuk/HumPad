@@ -4,7 +4,9 @@ import { cloneNotes, deleteNotes, moveNotes, selectionSpan, sortNotes } from '..
 import { clampBpm, setClipBars, setTimeSignature } from '../model/ops/project';
 import { quantizeNotes } from '../model/ops/quantize';
 import { floorTick, gridTicks, ticksPerBar } from '../model/time';
-import type { Clip, Key, Note, TimeSignature } from '../model/types';
+import { addInstrumentTrack, mainClipIds, removeTrack, renameTrack, setTrackPreset } from '../model/ops/tracks';
+import type { Clip, Key, Note, TimeSignature, TrackId } from '../model/types';
+import type { PlayState } from '../audio/events';
 import { forgetFileHandle, openProjectFile, saveProjectFile } from '../persistence/fileio';
 import { engine, projectStore, uiStore } from './singletons';
 
@@ -45,9 +47,19 @@ function selectedIds(): Set<string> {
 
 // ── Transport ────────────────────────────────────────────────────────────
 
-function playState() {
+/** Gespielt wird der aktive Clip – oder der Hauptclip jeder Spur, wenn „Alle Spuren“ an ist. */
+function playState(): PlayState | null {
   const clip = activeClip();
-  return clip ? { mode: 'clip' as const, clipId: clip.id, loop: ps().project.loop.enabled } : null;
+  if (!clip) return null;
+  const clipIds = ui().playAll ? mainClipIds(ps().project) : [clip.id];
+  if (!clipIds.includes(clip.id)) clipIds.push(clip.id);
+  return { mode: 'clips', clipIds, loop: ps().project.loop.enabled };
+}
+
+/** Nach Spur- oder Clipwechsel die laufende Wiedergabe anpassen. */
+function refreshPlayState(): void {
+  const state = playState();
+  if (state && engine.isPlaying) engine.updatePlayState(state);
 }
 
 export async function togglePlay(): Promise<void> {
@@ -67,8 +79,12 @@ export function toggleLoop(): void {
   ps().dispatch('Loop umschalten', (p) => {
     p.loop.enabled = !p.loop.enabled;
   });
-  const state = playState();
-  if (state) engine.updatePlayState(state);
+  refreshPlayState();
+}
+
+export function togglePlayAll(): void {
+  ui().set({ playAll: !ui().playAll });
+  refreshPlayState();
 }
 
 export function toggleMetronome(): void {
@@ -110,6 +126,56 @@ export function renameProject(name: string): void {
     },
     { coalesceKey: 'name' },
   );
+}
+
+// ── Spuren ───────────────────────────────────────────────────────────────
+
+export function selectTrack(trackId: TrackId): void {
+  const p = ps().project;
+  const clip = Object.values(p.clips).find((c) => c.trackId === trackId);
+  ui().set({ activeTrackId: trackId, activeClipId: clip?.id ?? null, selection: new Set() });
+  refreshPlayState();
+}
+
+export function addTrack(presetId = 'classic-piano'): void {
+  const bars = activeClip() ? Math.round(activeClip()!.length / ticksPerBar(ps().project.timeSig)) : 4;
+  const created = { trackId: '' };
+  ps().dispatch('Spur hinzufügen', (p) => {
+    created.trackId = addInstrumentTrack(p, presetId, bars).trackId;
+  });
+  if (created.trackId) selectTrack(created.trackId);
+}
+
+export function deleteTrack(trackId: TrackId): void {
+  const p = ps().project;
+  const track = p.tracks.find((t) => t.id === trackId);
+  if (!track || p.tracks.length <= 1) return;
+  const hasNotes = Object.values(p.clips).some((c) => c.trackId === trackId && c.notes.length > 0);
+  if (hasNotes && !window.confirm(`Spur „${track.name}“ mit allen Noten löschen?`)) return;
+  ps().dispatch('Spur löschen', (d) => {
+    removeTrack(d, trackId);
+  });
+  status(`Spur „${track.name}“ gelöscht (Strg+Z holt sie zurück)`);
+  refreshPlayState();
+}
+
+export function setTrackName(trackId: TrackId, name: string): void {
+  ps().dispatch('Spur umbenennen', (p) => renameTrack(p, trackId, name), { coalesceKey: `name-${trackId}` });
+}
+
+export function chooseTrackPreset(trackId: TrackId, presetId: string): void {
+  ps().dispatch('Klangfarbe wählen', (p) => setTrackPreset(p, trackId, presetId));
+}
+
+export function previewPreset(presetId: string): void {
+  void engine.previewPreset(presetId);
+}
+
+export function toggleTrackFlag(trackId: TrackId, flag: 'mute' | 'solo'): void {
+  ps().dispatch(flag === 'mute' ? 'Stumm schalten' : 'Solo schalten', (p) => {
+    const t = p.tracks.find((x) => x.id === trackId);
+    if (t) t[flag] = !t[flag];
+  });
 }
 
 // ── Noten ────────────────────────────────────────────────────────────────
@@ -201,7 +267,7 @@ export function paste(): void {
   const grid = gridTicks(ui().grid);
   const at = span
     ? Math.ceil(span.end / grid) * grid
-    : floorTick(engine.playheadTick() ?? 0, ticksPerBar(ps().project.timeSig));
+    : floorTick(engine.playheadTick(clip.id) ?? 0, ticksPerBar(ps().project.timeSig));
   const pasted = cloneNotes(clipboard, at);
   editNotes('Einfügen', (notes) => [...notes, ...pasted]);
   ui().set({ selection: new Set(pasted.map((n) => n.id)) });

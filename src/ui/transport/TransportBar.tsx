@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as cmd from '../../app/commands';
-import { engine, useIsPlaying, useProject, useUi } from '../../app/singletons';
+import { engine, uiStore, useIsPlaying, useProject, useUi } from '../../app/singletons';
 import { MAX_BPM, MIN_BPM } from '../../model/ops/project';
 import { formatPosition } from '../../model/time';
 import type { TimeSignature } from '../../model/types';
@@ -23,6 +23,7 @@ export function TransportBar() {
   const timeSig = useProject((p) => p.timeSig);
   const loop = useProject((p) => p.loop.enabled);
   const metronome = useUi((s) => s.metronome);
+  const playAll = useUi((s) => s.playAll);
   const posRef = useRef<HTMLSpanElement>(null);
 
   // Positionsanzeige direkt per rAF, ohne React-Renders.
@@ -31,7 +32,7 @@ export function TransportBar() {
     let last = '';
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const t = engine.playheadTick();
+      const t = engine.playheadTick(uiStore.getState().activeClipId);
       const text = formatPosition(t ?? 0, timeSig);
       if (text !== last && posRef.current) {
         posRef.current.textContent = text;
@@ -67,6 +68,14 @@ export function TransportBar() {
         title="Metronom an/aus (M)"
       >
         <Icon name="metronome" /> Metronom
+      </button>
+      <button
+        className={`btn toggle ${playAll ? 'on' : ''}`}
+        onClick={cmd.togglePlayAll}
+        aria-pressed={playAll}
+        title="An: alle Spuren zusammen hören · Aus: nur die gewählte Spur"
+      >
+        <Icon name="layers" /> Alle Spuren
       </button>
 
       <div className="field">

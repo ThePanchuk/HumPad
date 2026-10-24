@@ -87,7 +87,7 @@ export function PianoRoll() {
 
     const frame = () => {
       raf = requestAnimationFrame(frame);
-      const playhead = engine.playheadTick();
+      const playhead = engine.playheadTick(uiStore.getState().activeClipId);
       if (playhead !== null) {
         followPlayhead(playhead);
         dirty.current = true;

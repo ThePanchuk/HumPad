@@ -3,7 +3,9 @@ import { projectStore, useUi } from './app/singletons';
 import { installKeyboard } from './ui/keyboard';
 import { PianoRoll } from './ui/pianoroll/PianoRoll';
 import { RollToolbar } from './ui/pianoroll/RollToolbar';
+import { PresetBrowser } from './ui/instruments/PresetBrowser';
 import { TopBar } from './ui/TopBar';
+import { TrackPanel } from './ui/tracks/TrackPanel';
 import { TransportBar } from './ui/transport/TransportBar';
 
 const HINTS = [
@@ -32,8 +34,16 @@ export function App() {
     <div className="app">
       <TopBar />
       <TransportBar />
-      <RollToolbar />
-      <PianoRoll />
+      <div className="main">
+        <aside className="sidebar">
+          <TrackPanel />
+          <PresetBrowser />
+        </aside>
+        <div className="editor">
+          <RollToolbar />
+          <PianoRoll />
+        </div>
+      </div>
       <footer className="statusbar">
         <span className="status" role="status">
           {status}

@@ -1,0 +1,112 @@
+import * as Tone from 'tone';
+
+// Bausteine für Presets: gemeinsame Hülle (Voice) um Tone-Synths und eigene Stimmen.
+
+export interface Voice {
+  readonly output: Tone.ToneAudioNode;
+  play(pitch: number, durationSec: number, time: number, velocity: number): void;
+  releaseAll(time?: number): void;
+  dispose(): void;
+}
+
+export const midiToFreq = (pitch: number) => Tone.Frequency(pitch, 'midi').toFrequency();
+
+type Triggerable = {
+  triggerAttackRelease(note: number, duration: number, time?: number, velocity?: number): unknown;
+  connect(node: Tone.InputNode): unknown;
+  dispose(): unknown;
+};
+
+/** Hängt eine Effektkette hinter die Klangquelle und liefert einen gemeinsamen Ausgang. */
+function chainTo(source: { connect(node: Tone.InputNode): unknown }, chain: Tone.ToneAudioNode[], output: Tone.Gain) {
+  let prev: { connect(node: Tone.InputNode): unknown } = source;
+  for (const node of chain) {
+    prev.connect(node);
+    prev = node;
+  }
+  prev.connect(output);
+}
+
+/** Polyfon (PolySynth) oder monofon (MonoSynth, z. B. Bass mit Glide). */
+export function synthVoice(
+  synth: Tone.PolySynth | Triggerable,
+  chain: Tone.ToneAudioNode[] = [],
+  extra: { onPlay?: (durationSec: number, time: number, velocity: number) => void; dispose?: () => void } = {},
+): Voice {
+  const output = new Tone.Gain(1);
+  chainTo(synth, chain, output);
+  return {
+    output,
+    play(pitch, durationSec, time, velocity) {
+      synth.triggerAttackRelease(midiToFreq(pitch), durationSec, time, velocity);
+      extra.onPlay?.(durationSec, time, velocity);
+    },
+    releaseAll(time) {
+      if (synth instanceof Tone.PolySynth) synth.releaseAll(time);
+      else if ('triggerRelease' in synth) (synth as unknown as Tone.MonoSynth).triggerRelease(time);
+    },
+    dispose() {
+      synth.dispose();
+      chain.forEach((n) => n.dispose());
+      extra.dispose?.();
+      output.dispose();
+    },
+  };
+}
+
+/**
+ * 8-Bit-Rauschen wie beim NES: 15-Bit-Schieberegister (LFSR), als Puffer erzeugt und
+ * über die Abspielgeschwindigkeit „gestimmt“. Jede Note ist eine eigene Pufferquelle.
+ */
+export function lfsrNoiseVoice(opts: { attack: number; decay: number; sustain: number; release: number }): Voice {
+  const output = new Tone.Gain(1);
+  const HOLD = 2; // Samples pro Registerschritt
+  const STEPS = 32767;
+  const data = new Float32Array(STEPS * HOLD);
+  let reg = 1;
+  for (let i = 0; i < STEPS; i++) {
+    const bit = (reg ^ (reg >> 1)) & 1;
+    reg = (reg >> 1) | (bit << 14);
+    const v = reg & 1 ? 0.6 : -0.6;
+    for (let h = 0; h < HOLD; h++) data[i * HOLD + h] = v;
+  }
+  const buffer = Tone.ToneAudioBuffer.fromArray(data);
+  const active = new Set<Tone.ToneBufferSource>();
+
+  return {
+    output,
+    play(pitch, durationSec, time, velocity) {
+      const rate = Math.min(4, Math.max(0.03, 2 ** ((pitch - 72) / 12)));
+      const src = new Tone.ToneBufferSource({ url: buffer, loop: true, playbackRate: rate });
+      const amp = new Tone.Gain(0);
+      src.connect(amp);
+      amp.connect(output);
+      const g = amp.gain;
+      const { attack, decay, sustain, release } = opts;
+      const peak = velocity;
+      g.setValueAtTime(0, time);
+      g.linearRampToValueAtTime(peak, time + attack);
+      g.linearRampToValueAtTime(peak * sustain, time + attack + decay);
+      const end = time + Math.max(durationSec, attack + 0.01);
+      g.setValueAtTime(peak * sustain, end);
+      g.linearRampToValueAtTime(0, end + release);
+      src.start(time);
+      src.stop(end + release + 0.02);
+      active.add(src);
+      src.onended = () => {
+        active.delete(src);
+        src.dispose();
+        amp.dispose();
+      };
+    },
+    releaseAll(time) {
+      for (const src of active) src.stop(time);
+    },
+    dispose() {
+      for (const src of active) src.dispose();
+      active.clear();
+      buffer.dispose();
+      output.dispose();
+    },
+  };
+}

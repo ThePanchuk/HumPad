@@ -8,7 +8,32 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
-## Etappe 1 – Grundgerüst und Piano-Roll ✅ (wartet auf Feedback)
+## Etappe 2 – Instrumente ✅ (wartet auf Feedback)
+
+Umgesetzt:
+- 13 synthetische Presets in drei Kategorien (`src/audio/instruments/presets.ts`):
+  - 8-Bit: Puls 12,5 %, Puls 25 %, Rechteck 50 %, Dreieck (BitCrusher, NES-Bass), Rauschen
+    (echtes 15-Bit-LFSR wie beim NES, über die Abspielgeschwindigkeit gestimmt).
+  - Elektro: Einfacher Synth (bisheriger Test-Synth), Saw-Lead (Filterhüllkurve), FM-Keys, Sub-Bass (einstimmig mit Glide), Pad (Chorus).
+  - Klassik: Klavier (FM mit abklingendem Modulationsindex), Streicher (Ensemble + Vibrato + Chorus), Flöte (Ton + Atemrauschen + Vibrato).
+- Pegel angeglichen: alle Presets −20 … −27 dB RMS bei der Vorhör-Phrase (gemessen im Browser).
+- Mehrere Spuren: Seitenleiste mit Spurliste (hinzufügen, wählen, Doppelklick = umbenennen,
+  Stumm/Solo, löschen mit Rückfrage; die letzte Spur bleibt). Jede neue Spur bekommt einen leeren Clip.
+- Klangfarben-Browser für die gewählte Spur: Reiter je Kategorie, Klick wählt und spielt an, ▶ hört nur vor.
+  Vorhören nutzt eine eigene Stimme und verändert keine Spur. Klangwechsel ist rückgängig machbar.
+- Transport „Alle Spuren“: an = Hauptclip jeder Spur spielt mit, jeder wiederholt sich nach eigener
+  Länge; aus = nur die gewählte Spur. Ohne Schleife endet die Wiedergabe mit dem längsten Clip.
+
+Geprüft: 50 Unit-Tests grün (neu: Spur-Operationen inkl. Undo, mehrere Clips mit eigener
+Schleifenlänge, Preset-Liste), Typprüfung und Build ohne Fehler. Im Browser: alle 13 Presets
+erzeugt und angespielt ohne Fehler, Pegel gemessen, Zusammenspiel zweier Spuren per Zähler geprüft,
+Preset-Wahl per Klick + Undo, Vorhören ohne Auswahl.
+
+Offen / Ideen:
+- Noten der anderen Spuren als blasse „Geisternoten“ in der Piano-Roll (würde beim Begleiten helfen).
+- Preset-Parameter (z. B. Helligkeit, Ausklang) sind im Modell vorgesehen (`instrument.params`), aber noch nicht bedienbar.
+
+## Etappe 1 – Grundgerüst und Piano-Roll ✅
 
 Umgesetzt:
 - Vite 8 + React 19 + TypeScript 7 + Tone 15, Vitest 5. Datenmodell, Schema-Prüfung beim Laden.

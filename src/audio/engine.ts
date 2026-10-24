@@ -1,6 +1,6 @@
 import * as Tone from 'tone';
 import { PPQ, ticksToSeconds } from '../model/time';
-import type { Project, Tick, Track, TrackId } from '../model/types';
+import type { ClipId, Project, Tick, Track, TrackId } from '../model/types';
 import type { ProjectStore } from '../state/projectStore';
 import { clipPosition, collectEvents, playbackEnd, type PlayState, type ScheduledEvent } from './events';
 import { getPreset, type Voice } from './instruments/registry';
@@ -29,6 +29,7 @@ export class AudioEngine {
   private playState: PlayState | null = null;
   private listeners = new Set<() => void>();
   private startPromise: Promise<void> | null = null;
+  private presetPreviews = new Map<string, { voice: Voice; timer: number }>();
 
   constructor(
     private store: ProjectStore,
@@ -164,13 +165,13 @@ export class AudioEngine {
     return this.playState;
   }
 
-  /** Hörbare Position (ohne Look-ahead) innerhalb des gespielten Clips. */
-  playheadTick(): Tick | null {
-    if (!this.playState || !this.ready) return null;
+  /** Hörbare Position (ohne Look-ahead) innerhalb eines Clips. */
+  playheadTick(clipId: ClipId | null): Tick | null {
+    if (!this.playState || !this.ready || !clipId) return null;
     const transport = Tone.getTransport();
     if (transport.state !== 'started') return null;
     const global = Math.max(0, transport.getTicksAtTime(Tone.immediate()));
-    const clip = this.project.clips[this.playState.clipId];
+    const clip = this.project.clips[clipId];
     return clip ? clipPosition(global, clip.length, this.playState.loop) : null;
   }
 
@@ -178,6 +179,42 @@ export class AudioEngine {
   async preview(trackId: TrackId, pitch: number, velocity = 0.8, durationSec = 0.35): Promise<void> {
     await this.ensureStarted();
     this.channels.get(trackId)?.voice.play(pitch, durationSec, Tone.now(), velocity);
+  }
+
+  /** Spielt die Vorhör-Phrase eines Presets, ohne eine Spur zu verändern. */
+  async previewPreset(presetId: string): Promise<void> {
+    await this.ensureStarted();
+    for (const [id, p] of this.presetPreviews) {
+      if (id !== presetId) {
+        clearTimeout(p.timer);
+        p.voice.releaseAll();
+        p.voice.dispose();
+        this.presetPreviews.delete(id);
+      }
+    }
+    let entry = this.presetPreviews.get(presetId);
+    if (!entry) {
+      const voice = getPreset(presetId).create();
+      voice.output.connect(this.master!);
+      entry = { voice, timer: 0 };
+      this.presetPreviews.set(presetId, entry);
+    }
+    clearTimeout(entry.timer);
+    const preset = getPreset(presetId);
+    const step = 0.22;
+    const start = Tone.now() + 0.03;
+    const single = preset.previewNotes.every((c) => c.length === 1);
+    preset.previewNotes.forEach((chord, i) => {
+      const dur = single ? step * 0.85 : 0.9;
+      const at = start + i * (single ? step : 1);
+      for (const pitch of chord) entry!.voice.play(pitch, dur, at, 0.8);
+    });
+    const total = (single ? step : 1) * preset.previewNotes.length + 3;
+    const e = entry;
+    e.timer = window.setTimeout(() => {
+      e.voice.dispose();
+      this.presetPreviews.delete(presetId);
+    }, total * 1000);
   }
 
   subscribe(fn: () => void): () => void {
@@ -197,6 +234,11 @@ export class AudioEngine {
       ch.channel.dispose();
     }
     this.channels.clear();
+    for (const p of this.presetPreviews.values()) {
+      clearTimeout(p.timer);
+      p.voice.dispose();
+    }
+    this.presetPreviews.clear();
     this.click?.dispose();
     this.master?.dispose();
     this.limiter?.dispose();

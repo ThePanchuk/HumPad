@@ -17,6 +17,8 @@ export interface UiState {
   quantizeEnds: boolean;
   showScale: boolean;
   metronome: boolean;
+  /** Beim Abspielen alle Spuren hören statt nur der aktiven. */
+  playAll: boolean;
   /** Pixel pro Viertelnote. */
   zoomX: number;
   /** Zeilenhöhe in Pixeln. */
@@ -42,6 +44,7 @@ export function createUiStore(): UiStore {
     quantizeEnds: false,
     showScale: true,
     metronome: false,
+    playAll: true,
     zoomX: 96,
     zoomY: 16,
     lastNoteLength: 240,

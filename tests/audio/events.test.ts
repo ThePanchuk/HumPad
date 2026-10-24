@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { clipEvents, clipPosition, collectEvents, metronomeEvents } from '../../src/audio/events';
+import { clipEvents, clipPosition, collectEvents, metronomeEvents, playbackEnd } from '../../src/audio/events';
 import { createNote, createProject } from '../../src/model/factory';
+import { addInstrumentTrack } from '../../src/model/ops/tracks';
 
 function setup() {
   const p = structuredClone(createProject());
@@ -39,8 +40,26 @@ describe('Ereignisse', () => {
   });
   it('stoppt ohne Loop am Clip-Ende', () => {
     const { p, clip } = setup();
-    const ev = collectEvents(p, { mode: 'clip', clipId: clip.id, loop: false }, 1800, 2400, true);
+    const ev = collectEvents(p, { mode: 'clips', clipIds: [clip.id], loop: false }, 1800, 2400, true);
     expect(ev.filter((e) => e.kind === 'click')).toHaveLength(0);
+  });
+  it('spielt mehrere Clips, jeder mit eigener Schleifenlänge', () => {
+    const { p, clip } = setup(); // 1 Takt
+    const { clipId } = addInstrumentTrack(p, 'chip-square', 2);
+    p.clips[clipId].notes = [createNote(40, 0, 120)];
+    const state = { mode: 'clips' as const, clipIds: [clip.id, clipId], loop: true };
+    const bass = (from: number, to: number) =>
+      collectEvents(p, state, from, to, false).filter((e) => e.kind === 'note' && e.pitch === 40).map((e) => e.tick);
+    expect(bass(0, 4 * 1920)).toEqual([0, 3840]);
+    const melodyStarts = collectEvents(p, state, 0, 4 * 1920, false)
+      .filter((e) => e.kind === 'note' && e.pitch === 60)
+      .map((e) => e.tick);
+    expect(melodyStarts).toEqual([0, 1920, 3840, 5760]);
+  });
+  it('endet ohne Loop mit dem längsten Clip', () => {
+    const { p, clip } = setup();
+    const { clipId } = addInstrumentTrack(p, 'chip-square', 3);
+    expect(playbackEnd(p, { mode: 'clips', clipIds: [clip.id, clipId], loop: false })).toBe(3 * 1920);
   });
   it('berechnet die Abspielkopf-Position', () => {
     expect(clipPosition(2000, 1920, true)).toBe(80);

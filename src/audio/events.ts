@@ -5,7 +5,8 @@ import type { Clip, ClipId, Project, Tick, TimeSignature, TrackId } from '../mod
 // Transport-Zeit? Der Transport läuft linear (ohne Tone-Loop); Wiederholungen
 // werden hier berechnet. Dieselbe Logik dient später Offline-Export und Pads.
 
-export type PlayState = { mode: 'clip'; clipId: ClipId; loop: boolean };
+/** Mehrere Clips gleichzeitig ab Tick 0; jeder wiederholt sich nach seiner eigenen Länge. */
+export type PlayState = { mode: 'clips'; clipIds: ClipId[]; loop: boolean };
 
 export interface NoteEvent {
   kind: 'note';
@@ -61,13 +62,13 @@ export function metronomeEvents(timeSig: TimeSignature, from: Tick, to: Tick): C
   return out;
 }
 
-/** Ende der Wiedergabe (globaler Tick) oder null bei Endlosschleife. */
+/** Ende der Wiedergabe (globaler Tick) oder null bei Endlosschleife: Länge des längsten Clips. */
 export function playbackEnd(project: Project, state: PlayState): Tick | null {
   if (state.loop) return null;
-  return project.clips[state.clipId]?.length ?? 0;
+  return Math.max(0, ...state.clipIds.map((id) => project.clips[id]?.length ?? 0));
 }
 
-/** Position innerhalb des Clips für den Abspielkopf. */
+/** Position innerhalb eines Clips für den Abspielkopf. */
 export function clipPosition(globalTick: Tick, clipLength: Tick, loop: boolean): Tick {
   if (clipLength <= 0) return 0;
   return loop ? ((globalTick % clipLength) + clipLength) % clipLength : Math.min(globalTick, clipLength);
@@ -81,13 +82,14 @@ export function collectEvents(
   metronome: boolean,
 ): ScheduledEvent[] {
   const events: ScheduledEvent[] = [];
-  const clip = project.clips[state.clipId];
   const end = playbackEnd(project, state);
   const until = end === null ? to : Math.min(to, end);
-  if (clip) {
-    const track = project.tracks.find((t) => t.id === clip.trackId);
-    if (track) events.push(...clipEvents(clip, from, until, state.loop));
+  for (const id of state.clipIds) {
+    const clip = project.clips[id];
+    if (clip && project.tracks.some((t) => t.id === clip.trackId)) {
+      events.push(...clipEvents(clip, from, until, state.loop));
+    }
   }
   if (metronome) events.push(...metronomeEvents(project.timeSig, from, until));
-  return events;
+  return events.sort((a, b) => a.tick - b.tick);
 }

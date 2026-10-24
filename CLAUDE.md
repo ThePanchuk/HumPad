@@ -29,7 +29,10 @@ Dev-Server: `summwerk-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit abs
 - `src/audio/` – Tone.js. `engine.ts` gleicht den Graphen mit dem Projekt ab (nur lesend).
   `scheduler.ts` plant alle 1/16 das nächste Fenster; `events.ts` ist die reine Ereignislogik
   (Transport läuft linear ohne Tone-Loop, Wiederholungen berechnet `events.ts`).
-  `instruments/registry.ts` = Preset-Liste.
+  `instruments/registry.ts` = Kategorien + Preset-Liste, `presets.ts` = Klangdefinitionen,
+  `voices.ts` = Hüllen (`synthVoice`, `lfsrNoiseVoice`). Neues Preset = Eintrag in `presets.ts`
+  (Pegel auf ca. −22 dB RMS der Vorhör-Phrase angleichen). Wiedergabe: `PlayState` = Liste von
+  Clips, die ab Tick 0 laufen und sich je nach eigener Länge wiederholen.
 - `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
   (alle Aktionen für UI, Tastatur, Test-Harness).
 - `src/ui/` – React-Komponenten; Piano-Roll zeichnet per Canvas (`pianoroll/view.ts` ist reine
