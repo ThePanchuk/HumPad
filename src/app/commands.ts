@@ -10,6 +10,7 @@ import { addDrumTrack, addInstrumentTrack, removeTrack, renameTrack, setTrackPre
 import type { Clip, Key, Note, TimeSignature, TrackId } from '../model/types';
 import type { PlayState } from '../audio/events';
 import { forgetFileHandle, openProjectFile, saveProjectFile } from '../persistence/fileio';
+import { saveFollow } from '../state/uiStore';
 import { askConfirm, showMessage } from '../ui/common/dialog';
 import { engine, projectStore, uiStore } from './singletons';
 
@@ -111,6 +112,13 @@ export function togglePlayAll(): void {
 
 export function toggleMetronome(): void {
   ui().set({ metronome: !ui().metronome });
+}
+
+export function toggleFollow(): void {
+  const on = !ui().followPlayhead;
+  ui().set({ followPlayhead: on });
+  saveFollow(on);
+  status(on ? 'Mitlaufen an: Die Ansicht folgt dem Abspielkopf' : 'Mitlaufen aus: Die Ansicht bleibt stehen');
 }
 
 export function setBpm(bpm: number): void {

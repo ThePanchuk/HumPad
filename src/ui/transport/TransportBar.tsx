@@ -27,6 +27,7 @@ export function TransportBar() {
   const playAll = useUi((s) => s.playAll);
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   const view = useUi((s) => s.view);
+  const follow = useUi((s) => s.followPlayhead);
   const posRef = useRef<HTMLSpanElement>(null);
 
   // Positionsanzeige direkt per rAF, ohne React-Renders.
@@ -101,6 +102,14 @@ export function TransportBar() {
         title="Metronom an/aus (M)"
       >
         <Icon name="metronome" /> <span className="lbl">Metronom</span>
+      </button>
+      <button
+        className={`btn toggle ${follow ? 'on' : ''}`}
+        onClick={cmd.toggleFollow}
+        aria-pressed={follow}
+        title="Mitlaufen an/aus (F): Beim Abspielen scrollt die Ansicht automatisch zum Abspielkopf"
+      >
+        <Icon name="follow" /> <span className="lbl">Mitlaufen</span>
       </button>
       <button
         className={`btn toggle ${playAll ? 'on' : ''}`}

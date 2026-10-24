@@ -24,6 +24,7 @@ const PATHS = {
   eraser: 'M4 16l9-9 6 6-6 6H8zM9 11l6 6M13 19h7',
   copy: 'M8 8h11v11H8zM5 16V5h11',
   timeline: 'M3 6h8M13 6h8M3 12h5M10 12h11M3 18h12M17 18h4',
+  follow: 'M4 5v14M4 12h11M11 8l4 4-4 4M20 5v14',
   layers: 'M12 4 3 9l9 5 9-5zM3 14l9 5 9-5',
   wand: 'M5 19 15 9M14 4v3M19 9h-3M17.5 5.5 16 7M9 4l.7 1.6L11 6l-1.3.4L9 8l-.7-1.6L7 6l1.3-.4z',
 } as const;

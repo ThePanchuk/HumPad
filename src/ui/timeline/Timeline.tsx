@@ -155,7 +155,7 @@ export function Timeline() {
   }
 
   function follow(tick: number) {
-    if (drag.current) return;
+    if (drag.current || !uiStore.getState().followPlayhead) return;
     const v = view.current;
     const vis = visibleTicks(v);
     if (tick < v.scrollTick || tick > v.scrollTick + vis * 0.95) {

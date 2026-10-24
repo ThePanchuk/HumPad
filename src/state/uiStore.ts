@@ -22,6 +22,8 @@ export interface UiState {
   /** Tonhöhenkurve gesummter Clips hinter den Noten zeigen. */
   showPitchCurve: boolean;
   metronome: boolean;
+  /** Ansicht scrollt beim Abspielen automatisch mit dem Abspielkopf mit. */
+  followPlayhead: boolean;
   /** Beim Abspielen alle Spuren hören statt nur der aktiven. */
   playAll: boolean;
   /** Pixel pro Viertelnote. */
@@ -55,6 +57,25 @@ export type UiStore = StoreApi<UiState>;
 /** Finger statt Maus: größere Zeilen und Noten zum besseren Treffen. */
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
+const FOLLOW_KEY = 'humpad.followPlayhead';
+
+/** „Mitlaufen“ wird pro Browser gemerkt (Standard: an). */
+function loadFollow(): boolean {
+  try {
+    return localStorage.getItem(FOLLOW_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function saveFollow(on: boolean): void {
+  try {
+    localStorage.setItem(FOLLOW_KEY, on ? 'on' : 'off');
+  } catch {
+    // ohne Speicher gilt die Einstellung nur bis zum Neuladen
+  }
+}
+
 export function createUiStore(): UiStore {
   return createStore<UiState>()((set) => ({
     activeTrackId: null,
@@ -68,6 +89,7 @@ export function createUiStore(): UiStore {
     showScale: true,
     showPitchCurve: true,
     metronome: false,
+    followPlayhead: loadFollow(),
     playAll: true,
     zoomX: coarse ? 140 : 96,
     zoomY: coarse ? 24 : 16,

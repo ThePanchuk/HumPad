@@ -40,6 +40,9 @@ Duplizieren, Clips verwalten, Loop-Übergänge, Startmarke, Metronom-Betonung, a
 Im Browser: alle Werkzeuge per Zeiger-Ereignissen, Lineal, Doppelklick, Undo, Wiedergabe mit Loop, Handygröße.
 Gefunden und behoben: structuredClone scheiterte an Immer-Entwürfen (Strecken/Spurwechsel ging im Browser nicht).
 
+Nachtrag (Feedback): Schalter „Mitlaufen“ in der Transportleiste (Taste F) – an: Zeitleiste und Piano-Roll
+scrollen beim Abspielen zum Abspielkopf, aus: die Ansicht bleibt stehen. Wird im Browser gemerkt (Standard: an).
+
 Offen / Ideen:
 - Auswahlrahmen in der Zeitleiste (bisher Umschalt-Klick, Strg+A).
 - Spuren in der Zeitleiste umsortieren.

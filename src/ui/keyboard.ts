@@ -145,6 +145,9 @@ function handleLetter(k: string): boolean {
     case 'm':
       cmd.toggleMetronome();
       return true;
+    case 'f':
+      cmd.toggleFollow();
+      return true;
     case '+':
       ui.set({ zoomX: Math.min(960, ui.zoomX * 1.25) });
       return true;
