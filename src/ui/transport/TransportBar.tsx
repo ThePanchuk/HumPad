@@ -1,0 +1,101 @@
+import { useEffect, useRef } from 'react';
+import * as cmd from '../../app/commands';
+import { engine, useIsPlaying, useProject, useUi } from '../../app/singletons';
+import { MAX_BPM, MIN_BPM } from '../../model/ops/project';
+import { formatPosition } from '../../model/time';
+import type { TimeSignature } from '../../model/types';
+import { Icon } from '../common/Icon';
+import { NumberField } from '../common/NumberField';
+
+const TIME_SIGS: TimeSignature[] = [
+  [2, 4],
+  [3, 4],
+  [4, 4],
+  [5, 4],
+  [6, 8],
+  [7, 8],
+  [12, 8],
+];
+
+export function TransportBar() {
+  const playing = useIsPlaying();
+  const bpm = useProject((p) => p.bpm);
+  const timeSig = useProject((p) => p.timeSig);
+  const loop = useProject((p) => p.loop.enabled);
+  const metronome = useUi((s) => s.metronome);
+  const posRef = useRef<HTMLSpanElement>(null);
+
+  // Positionsanzeige direkt per rAF, ohne React-Renders.
+  useEffect(() => {
+    let raf = 0;
+    let last = '';
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const t = engine.playheadTick();
+      const text = formatPosition(t ?? 0, timeSig);
+      if (text !== last && posRef.current) {
+        posRef.current.textContent = text;
+        last = text;
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [timeSig]);
+
+  return (
+    <div className="transport">
+      <button
+        className={`btn play ${playing ? 'on' : ''}`}
+        onClick={() => void cmd.togglePlay()}
+        title="Abspielen / Stopp (Leertaste)"
+        aria-label={playing ? 'Stopp' : 'Abspielen'}
+      >
+        <Icon name={playing ? 'stop' : 'play'} size={20} />
+      </button>
+      <button
+        className={`btn toggle ${loop ? 'on' : ''}`}
+        onClick={cmd.toggleLoop}
+        aria-pressed={loop}
+        title="Schleife an/aus (L)"
+      >
+        <Icon name="loop" /> Schleife
+      </button>
+      <button
+        className={`btn toggle ${metronome ? 'on' : ''}`}
+        onClick={cmd.toggleMetronome}
+        aria-pressed={metronome}
+        title="Metronom an/aus (M)"
+      >
+        <Icon name="metronome" /> Metronom
+      </button>
+
+      <div className="field">
+        <label>Tempo</label>
+        <NumberField label="Tempo in BPM" value={bpm} min={MIN_BPM} max={MAX_BPM} onCommit={cmd.setBpm} />
+        <span className="unit">BPM</span>
+      </div>
+
+      <div className="field">
+        <label htmlFor="timesig">Taktart</label>
+        <select
+          id="timesig"
+          value={timeSig.join('/')}
+          onChange={(e) => {
+            const [n, d] = e.target.value.split('/').map(Number);
+            cmd.setTimeSig([n, d]);
+          }}
+        >
+          {TIME_SIGS.map((ts) => (
+            <option key={ts.join('/')} value={ts.join('/')}>
+              {ts.join('/')}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="position" title="Position: Takt . Zählzeit . Sechzehntel">
+        <span ref={posRef}>1.1.1</span>
+      </div>
+    </div>
+  );
+}

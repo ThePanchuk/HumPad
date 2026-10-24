@@ -1,0 +1,93 @@
+import { ticksPerBar, ticksPerBeat } from '../model/time';
+import type { Clip, ClipId, Project, Tick, TimeSignature, TrackId } from '../model/types';
+
+// Reine Ereignislogik: Welche Noten/Klicks fallen in ein Fenster der globalen
+// Transport-Zeit? Der Transport läuft linear (ohne Tone-Loop); Wiederholungen
+// werden hier berechnet. Dieselbe Logik dient später Offline-Export und Pads.
+
+export type PlayState = { mode: 'clip'; clipId: ClipId; loop: boolean };
+
+export interface NoteEvent {
+  kind: 'note';
+  tick: Tick; // global
+  trackId: TrackId;
+  pitch: number;
+  duration: Tick;
+  velocity: number;
+}
+
+export interface ClickEvent {
+  kind: 'click';
+  tick: Tick;
+  accent: boolean;
+}
+
+export type ScheduledEvent = NoteEvent | ClickEvent;
+
+/** Noten eines Clips im globalen Fenster [from, to). Der Clip beginnt bei Tick 0. */
+export function clipEvents(clip: Clip, from: Tick, to: Tick, loop: boolean): NoteEvent[] {
+  const len = clip.length;
+  const out: NoteEvent[] = [];
+  if (to <= from || len <= 0) return out;
+  const firstCycle = loop ? Math.floor(from / len) : 0;
+  const lastCycle = loop ? Math.floor((to - 1) / len) : 0;
+  for (let c = firstCycle; c <= lastCycle; c++) {
+    const base = c * len;
+    for (const n of clip.notes) {
+      if (n.start >= len) continue; // hinter dem Clip-Ende: stumm
+      const t = base + n.start;
+      if (t < from || t >= to) continue;
+      out.push({
+        kind: 'note',
+        tick: t,
+        trackId: clip.trackId,
+        pitch: n.pitch,
+        duration: Math.min(n.duration, len - n.start),
+        velocity: n.velocity,
+      });
+    }
+  }
+  return out.sort((a, b) => a.tick - b.tick);
+}
+
+/** Metronom-Klicks auf jeder Zählzeit, betont auf der Eins. */
+export function metronomeEvents(timeSig: TimeSignature, from: Tick, to: Tick): ClickEvent[] {
+  const beat = ticksPerBeat(timeSig);
+  const bar = ticksPerBar(timeSig);
+  const out: ClickEvent[] = [];
+  for (let t = Math.ceil(from / beat) * beat; t < to; t += beat) {
+    out.push({ kind: 'click', tick: t, accent: t % bar === 0 });
+  }
+  return out;
+}
+
+/** Ende der Wiedergabe (globaler Tick) oder null bei Endlosschleife. */
+export function playbackEnd(project: Project, state: PlayState): Tick | null {
+  if (state.loop) return null;
+  return project.clips[state.clipId]?.length ?? 0;
+}
+
+/** Position innerhalb des Clips für den Abspielkopf. */
+export function clipPosition(globalTick: Tick, clipLength: Tick, loop: boolean): Tick {
+  if (clipLength <= 0) return 0;
+  return loop ? ((globalTick % clipLength) + clipLength) % clipLength : Math.min(globalTick, clipLength);
+}
+
+export function collectEvents(
+  project: Project,
+  state: PlayState,
+  from: Tick,
+  to: Tick,
+  metronome: boolean,
+): ScheduledEvent[] {
+  const events: ScheduledEvent[] = [];
+  const clip = project.clips[state.clipId];
+  const end = playbackEnd(project, state);
+  const until = end === null ? to : Math.min(to, end);
+  if (clip) {
+    const track = project.tracks.find((t) => t.id === clip.trackId);
+    if (track) events.push(...clipEvents(clip, from, until, state.loop));
+  }
+  if (metronome) events.push(...metronomeEvents(project.timeSig, from, until));
+  return events;
+}

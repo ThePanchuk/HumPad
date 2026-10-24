@@ -1,0 +1,112 @@
+import * as cmd from '../app/commands';
+import { uiStore } from '../app/singletons';
+
+// Zentrale Tastaturkürzel. Solange ein Eingabefeld den Fokus hat, wird nichts abgefangen.
+
+export function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+  if (target instanceof HTMLInputElement) {
+    return !['checkbox', 'radio', 'button', 'submit', 'reset', 'color'].includes(target.type);
+  }
+  return false;
+}
+
+export function installKeyboard(): () => void {
+  const onKey = (e: KeyboardEvent) => {
+    if (isTypingTarget(e.target)) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    const k = e.key.toLowerCase();
+    let handled = true;
+
+    if (ctrl) {
+      if (k === 'z' && !e.shiftKey) cmd.undo();
+      else if (k === 'y' || (k === 'z' && e.shiftKey)) cmd.redo();
+      else if (k === 's') void cmd.saveProject(e.shiftKey);
+      else if (k === 'o') void cmd.openProject();
+      else if (k === 'a') cmd.selectAll();
+      else if (k === 'c') cmd.copySelection();
+      else if (k === 'x') cmd.cutSelection();
+      else if (k === 'v') cmd.paste();
+      else if (k === 'd') cmd.duplicateSelection();
+      else handled = false;
+    } else {
+      switch (e.key) {
+        case ' ':
+          void cmd.togglePlay();
+          break;
+        case 'Delete':
+        case 'Backspace':
+          cmd.deleteSelection();
+          break;
+        case 'Escape':
+          cmd.clearSelection();
+          break;
+        case 'ArrowUp':
+          cmd.nudgeSelection(0, e.shiftKey ? 12 : 1);
+          break;
+        case 'ArrowDown':
+          cmd.nudgeSelection(0, e.shiftKey ? -12 : -1);
+          break;
+        case 'ArrowLeft':
+          cmd.nudgeByGrid(-1, e.shiftKey);
+          break;
+        case 'ArrowRight':
+          cmd.nudgeByGrid(1, e.shiftKey);
+          break;
+        default:
+          handled = handleLetter(k);
+      }
+    }
+    if (handled) e.preventDefault();
+  };
+
+  // Geklickte Buttons verlieren den Fokus, damit die Leertaste nicht den Button erneut auslöst.
+  const onPointerUp = () => {
+    const a = document.activeElement;
+    if (a instanceof HTMLButtonElement) a.blur();
+  };
+
+  // Nach einer Auswahl im Dropdown den Fokus abgeben, damit Kürzel wieder greifen.
+  const onChange = (e: Event) => {
+    if (e.target instanceof HTMLSelectElement) e.target.blur();
+  };
+
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('change', onChange);
+  return () => {
+    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('change', onChange);
+  };
+}
+
+function handleLetter(k: string): boolean {
+  const ui = uiStore.getState();
+  switch (k) {
+    case 'b':
+      ui.set({ tool: 'draw' });
+      return true;
+    case 'v':
+      ui.set({ tool: 'select' });
+      return true;
+    case 'q':
+      cmd.quantize();
+      return true;
+    case 'l':
+      cmd.toggleLoop();
+      return true;
+    case 'm':
+      cmd.toggleMetronome();
+      return true;
+    case '+':
+      ui.set({ zoomX: Math.min(960, ui.zoomX * 1.25) });
+      return true;
+    case '-':
+      ui.set({ zoomX: Math.max(12, ui.zoomX / 1.25) });
+      return true;
+  }
+  return false;
+}

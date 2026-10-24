@@ -1,0 +1,40 @@
+// Kleine Strich-Icons (eigene Pfade, keine Fremd-Assets).
+
+const PATHS = {
+  play: 'M7 4.5v15l12-7.5z',
+  stop: 'M6 6h12v12H6z',
+  loop: 'M4 12a6 6 0 0 1 6-6h8m-3-3 3 3-3 3M20 12a6 6 0 0 1-6 6H6m3 3-3-3 3-3',
+  metronome: 'M9 3h6l4 18H5zM12 15l5-9M7.5 15h9',
+  undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
+  pencil: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  select: 'M4 4h4M12 4h4M20 4v4M20 12v4M20 20h-4M12 20H8M4 20v-4M4 12V8',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  open: 'M3 7h6l2 2h10v10H3zM3 7V5h6',
+  save: 'M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  magnet: 'M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4',
+  wand: 'M5 19 15 9M14 4v3M19 9h-3M17.5 5.5 16 7M9 4l.7 1.6L11 6l-1.3.4L9 8l-.7-1.6L7 6l1.3-.4z',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  const filled = name === 'play' || name === 'stop';
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={filled ? 0 : 1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

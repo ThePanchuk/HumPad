@@ -1,0 +1,318 @@
+:root {
+  --bg: #101216;
+  --panel: #181b21;
+  --panel-2: #1f232b;
+  --line: #2a2f39;
+  --text: #e6e9ef;
+  --muted: #8d95a5;
+  --accent: #f5a524;
+  --accent-ink: #1a1203;
+  --blue: #4fb3ff;
+  --radius: 7px;
+  color-scheme: dark;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  user-select: none;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  height: 100%;
+  min-width: 960px;
+}
+
+/* ── Leisten ───────────────────────────────────────────── */
+
+.topbar,
+.transport,
+.rolltools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.topbar {
+  background: #14171c;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.project-name {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  width: 220px;
+}
+
+.project-name:hover,
+.project-name:focus {
+  border-color: var(--line);
+  background: var(--panel-2);
+  outline: none;
+}
+
+.dirty {
+  color: var(--accent);
+  font-size: 10px;
+  margin-left: -10px;
+}
+
+.group,
+.field,
+.seg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topbar .group:first-of-type {
+  margin-left: auto;
+}
+
+.field > label:first-child {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.unit {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pct {
+  width: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.clip-title {
+  font-weight: 600;
+  padding-right: 4px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rolltools {
+  gap: 12px;
+}
+
+.rolltools .zoom {
+  margin-left: auto;
+}
+
+/* ── Bedienelemente ────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: #3b4250;
+  background: #262b35;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.btn.icon {
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+.btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.btn.on,
+.seg .btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn.play {
+  width: 44px;
+  height: 36px;
+  justify-content: center;
+  padding: 0;
+  background: #22362a;
+  border-color: #2f5a3c;
+  color: #8be36f;
+}
+
+.btn.play.on {
+  background: #3a2424;
+  border-color: #6a3434;
+  color: #ff7b7b;
+}
+
+.seg {
+  gap: 0;
+}
+
+.seg .btn {
+  border-radius: 0;
+}
+
+.seg .btn:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.seg .btn:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  border-left: none;
+}
+
+select,
+.num {
+  height: 30px;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: inherit;
+  padding: 0 6px;
+}
+
+.num {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+input[type='range'] {
+  width: 90px;
+  accent-color: var(--accent);
+}
+
+.position {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 600;
+  padding: 4px 12px;
+  background: #0c0d10;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 96px;
+  text-align: center;
+  color: var(--accent);
+}
+
+/* ── Piano-Roll ────────────────────────────────────────── */
+
+.roll {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.roll canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: none;
+}
+
+/* ── Statuszeile ───────────────────────────────────────── */
+
+.statusbar {
+  display: flex;
+  gap: 16px;
+  padding: 5px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.status {
+  color: var(--text);
+  min-width: 200px;
+}
+
+.hints {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

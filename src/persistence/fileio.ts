@@ -1,0 +1,90 @@
+import { parseProject } from '../model/schema';
+import type { Project } from '../model/types';
+
+// Projekt als JSON-Datei. Chrome/Edge: File System Access API (mit „Speichern“
+// in dieselbe Datei); sonst Download bzw. Datei-Dialog als Rückfallebene.
+
+interface FileHandleLike {
+  name: string;
+  createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>;
+  getFile(): Promise<File>;
+}
+
+type PickerWindow = Window & {
+  showSaveFilePicker?: (opts: unknown) => Promise<FileHandleLike>;
+  showOpenFilePicker?: (opts: unknown) => Promise<FileHandleLike[]>;
+};
+
+const FILE_TYPES = [{ description: 'Summwerk-Projekt', accept: { 'application/json': ['.summwerk.json', '.json'] } }];
+
+let currentHandle: FileHandleLike | null = null;
+
+export function serializeProject(project: Project): string {
+  return JSON.stringify(project, null, 2);
+}
+
+export function fileNameFor(project: Project): string {
+  const base = project.name.trim().replace(/[\\/:*?"<>|]+/g, '_') || 'projekt';
+  return `${base}.summwerk.json`;
+}
+
+function isAbort(e: unknown): boolean {
+  return e instanceof DOMException && e.name === 'AbortError';
+}
+
+/** Gibt den Dateinamen zurück oder null bei Abbruch. */
+export async function saveProjectFile(project: Project, saveAs = false): Promise<string | null> {
+  const w = window as PickerWindow;
+  const data = serializeProject(project);
+  if (w.showSaveFilePicker) {
+    try {
+      if (!currentHandle || saveAs) {
+        currentHandle = await w.showSaveFilePicker({ suggestedName: fileNameFor(project), types: FILE_TYPES });
+      }
+      const writable = await currentHandle.createWritable();
+      await writable.write(data);
+      await writable.close();
+      return currentHandle.name;
+    } catch (e) {
+      if (isAbort(e)) return null;
+      throw e;
+    }
+  }
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileNameFor(project);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return a.download;
+}
+
+export async function openProjectFile(): Promise<{ project: Project; name: string } | null> {
+  const w = window as PickerWindow;
+  let file: File | null = null;
+  if (w.showOpenFilePicker) {
+    try {
+      const [handle] = await w.showOpenFilePicker({ types: FILE_TYPES, multiple: false });
+      file = await handle.getFile();
+      currentHandle = handle;
+    } catch (e) {
+      if (isAbort(e)) return null;
+      throw e;
+    }
+  } else {
+    file = await new Promise<File | null>((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json';
+      input.onchange = () => resolve(input.files?.[0] ?? null);
+      input.click();
+    });
+    if (!file) return null;
+  }
+  const project = parseProject(JSON.parse(await file.text()));
+  return { project, name: file.name };
+}
+
+export function forgetFileHandle(): void {
+  currentHandle = null;
+}

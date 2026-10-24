@@ -1,0 +1,204 @@
+import * as Tone from 'tone';
+import { PPQ, ticksToSeconds } from '../model/time';
+import type { Project, Tick, Track, TrackId } from '../model/types';
+import type { ProjectStore } from '../state/projectStore';
+import { clipPosition, collectEvents, playbackEnd, type PlayState, type ScheduledEvent } from './events';
+import { getPreset, type Voice } from './instruments/registry';
+import { Scheduler } from './scheduler';
+
+// Audio-Engine: liest das Projekt (nur lesend) und gleicht den Tone.js-Graphen ab.
+// Signalweg pro Spur: Instrument → Channel (Lautstärke/Pan/Mute/Solo) → Master → Limiter.
+
+interface TrackChannel {
+  presetId: string;
+  voice: Voice;
+  channel: Tone.Channel;
+}
+
+export interface EngineOptions {
+  metronome(): boolean;
+}
+
+export class AudioEngine {
+  private channels = new Map<TrackId, TrackChannel>();
+  private master: Tone.Gain | null = null;
+  private limiter: Tone.Limiter | null = null;
+  private click: Tone.Synth | null = null;
+  private scheduler: Scheduler;
+  private unsubscribe: (() => void) | null = null;
+  private playState: PlayState | null = null;
+  private listeners = new Set<() => void>();
+  private startPromise: Promise<void> | null = null;
+
+  constructor(
+    private store: ProjectStore,
+    private opts: EngineOptions,
+  ) {
+    this.scheduler = new Scheduler(
+      {
+        bpm: () => this.project.bpm,
+        events: (from, to) =>
+          this.playState ? collectEvents(this.project, this.playState, from, to, this.opts.metronome()) : [],
+        end: () => (this.playState ? playbackEnd(this.project, this.playState) : null),
+      },
+      (ev, time) => this.trigger(ev, time),
+      (time) => Tone.getDraw().schedule(() => this.stop(), time),
+    );
+  }
+
+  private get project(): Project {
+    return this.store.getState().project;
+  }
+
+  get ready(): boolean {
+    return this.master !== null;
+  }
+
+  /** Muss aus einer Nutzeraktion heraus aufgerufen werden (Autoplay-Regel). */
+  ensureStarted(): Promise<void> {
+    if (!this.startPromise) {
+      this.startPromise = (async () => {
+        await Tone.start();
+        const transport = Tone.getTransport();
+        transport.PPQ = PPQ;
+        this.limiter = new Tone.Limiter(-1).toDestination();
+        this.master = new Tone.Gain(1).connect(this.limiter);
+        this.click = new Tone.Synth({
+          oscillator: { type: 'square' },
+          envelope: { attack: 0.001, decay: 0.035, sustain: 0, release: 0.02 },
+          volume: -14,
+        }).connect(this.master);
+        this.sync(this.project);
+        this.unsubscribe = this.store.subscribe((s, prev) => {
+          if (s.project !== prev.project) this.sync(s.project);
+        });
+      })();
+    }
+    return this.startPromise;
+  }
+
+  private sync(project: Project): void {
+    if (!this.master) return;
+    Tone.getTransport().bpm.value = project.bpm;
+    this.master.gain.value = Tone.dbToGain(project.master.volumeDb);
+    const seen = new Set<TrackId>();
+    for (const track of project.tracks) {
+      seen.add(track.id);
+      this.syncTrack(track);
+    }
+    for (const [id, ch] of this.channels) {
+      if (!seen.has(id)) {
+        ch.voice.dispose();
+        ch.channel.dispose();
+        this.channels.delete(id);
+      }
+    }
+  }
+
+  private syncTrack(track: Track): void {
+    let ch = this.channels.get(track.id);
+    if (!ch) {
+      const channel = new Tone.Channel().connect(this.master!);
+      const voice = getPreset(track.instrument.presetId).create();
+      voice.output.connect(channel);
+      ch = { presetId: track.instrument.presetId, voice, channel };
+      this.channels.set(track.id, ch);
+    } else if (ch.presetId !== track.instrument.presetId) {
+      ch.voice.dispose();
+      ch.voice = getPreset(track.instrument.presetId).create();
+      ch.voice.output.connect(ch.channel);
+      ch.presetId = track.instrument.presetId;
+    }
+    ch.channel.volume.value = track.volumeDb;
+    ch.channel.pan.value = track.pan;
+    ch.channel.mute = track.mute;
+    ch.channel.solo = track.solo;
+  }
+
+  private trigger(ev: ScheduledEvent, time: number): void {
+    if (ev.kind === 'click') {
+      this.click?.triggerAttackRelease(ev.accent ? 1760 : 1175, 0.03, time, ev.accent ? 1 : 0.6);
+      return;
+    }
+    const ch = this.channels.get(ev.trackId);
+    ch?.voice.play(ev.pitch, ticksToSeconds(ev.duration, this.project.bpm), time, ev.velocity);
+  }
+
+  async play(state: PlayState): Promise<void> {
+    await this.ensureStarted();
+    const transport = Tone.getTransport();
+    if (transport.state === 'started') this.stopInternal();
+    this.playState = state;
+    transport.ticks = 0;
+    this.scheduler.start();
+    transport.start('+0.05');
+    this.emit();
+  }
+
+  /** Wechselt z. B. Loop an/aus, ohne die Wiedergabe neu zu starten. */
+  updatePlayState(state: PlayState): void {
+    if (this.playState) this.playState = state;
+    this.emit();
+  }
+
+  stop(): void {
+    this.stopInternal();
+    this.emit();
+  }
+
+  private stopInternal(): void {
+    const transport = Tone.getTransport();
+    this.scheduler.stop();
+    transport.stop();
+    transport.cancel();
+    this.playState = null;
+    const now = Tone.now();
+    for (const ch of this.channels.values()) ch.voice.releaseAll(now);
+  }
+
+  get isPlaying(): boolean {
+    return this.playState !== null;
+  }
+
+  get currentPlayState(): PlayState | null {
+    return this.playState;
+  }
+
+  /** Hörbare Position (ohne Look-ahead) innerhalb des gespielten Clips. */
+  playheadTick(): Tick | null {
+    if (!this.playState || !this.ready) return null;
+    const transport = Tone.getTransport();
+    if (transport.state !== 'started') return null;
+    const global = Math.max(0, transport.getTicksAtTime(Tone.immediate()));
+    const clip = this.project.clips[this.playState.clipId];
+    return clip ? clipPosition(global, clip.length, this.playState.loop) : null;
+  }
+
+  /** Vorhören eines Tons (Klaviatur, neu gezeichnete Note). */
+  async preview(trackId: TrackId, pitch: number, velocity = 0.8, durationSec = 0.35): Promise<void> {
+    await this.ensureStarted();
+    this.channels.get(trackId)?.voice.play(pitch, durationSec, Tone.now(), velocity);
+  }
+
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private emit(): void {
+    this.listeners.forEach((fn) => fn());
+  }
+
+  dispose(): void {
+    this.stopInternal();
+    this.unsubscribe?.();
+    for (const ch of this.channels.values()) {
+      ch.voice.dispose();
+      ch.channel.dispose();
+    }
+    this.channels.clear();
+    this.click?.dispose();
+    this.master?.dispose();
+    this.limiter?.dispose();
+  }
+}

@@ -1,0 +1,58 @@
+import { useStore } from 'zustand';
+import { createStore } from 'zustand/vanilla';
+import { AudioEngine } from '../audio/engine';
+import type { Project } from '../model/types';
+import { createProjectStore } from '../state/projectStore';
+import { createUiStore, type UiState } from '../state/uiStore';
+
+// Anwendungsweite Instanzen. Komponenten lesen über die Hooks, schreiben über commands.ts.
+
+export const projectStore = createProjectStore();
+export const uiStore = createUiStore();
+export const engine = new AudioEngine(projectStore, { metronome: () => uiStore.getState().metronome });
+
+/** Hält aktive Spur/Clip gültig, z. B. nach Laden oder Undo. */
+function ensureActive(project: Project): void {
+  const ui = uiStore.getState();
+  const clipOk = ui.activeClipId !== null && project.clips[ui.activeClipId];
+  const trackOk = ui.activeTrackId !== null && project.tracks.some((t) => t.id === ui.activeTrackId);
+  if (clipOk && trackOk) return;
+  const clip = Object.values(project.clips)[0] ?? null;
+  ui.set({
+    activeClipId: clip?.id ?? null,
+    activeTrackId: clip?.trackId ?? project.tracks[0]?.id ?? null,
+    selection: new Set(),
+  });
+}
+
+ensureActive(projectStore.getState().project);
+projectStore.subscribe((s, prev) => {
+  if (s.project !== prev.project) ensureActive(s.project);
+});
+
+export function useProject<T>(selector: (p: Project) => T): T {
+  return useStore(projectStore, (s) => selector(s.project));
+}
+
+export function useUi<T>(selector: (s: UiState) => T): T {
+  return useStore(uiStore, selector);
+}
+
+export function useHistory() {
+  const past = useStore(projectStore, (s) => s.past);
+  const future = useStore(projectStore, (s) => s.future);
+  const dirty = useStore(projectStore, (s) => s.project !== s.savedProject);
+  return {
+    undoLabel: past[past.length - 1]?.label ?? null,
+    redoLabel: future[0]?.label ?? null,
+    dirty,
+  };
+}
+
+// Kleiner Store, der den Wiedergabezustand der Engine für React spiegelt.
+const playingStore = createStore<{ playing: boolean }>()(() => ({ playing: false }));
+engine.subscribe(() => playingStore.setState({ playing: engine.isPlaying }));
+
+export function useIsPlaying(): boolean {
+  return useStore(playingStore, (s) => s.playing);
+}

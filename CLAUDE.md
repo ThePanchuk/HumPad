@@ -1,0 +1,57 @@
+# Summwerk – Browser-Musik-App (Eigengebrauch)
+
+Melodien einsummen → Noten → Piano-Roll → Spuren mit synthetischen Instrumenten/Drums →
+Effekte → Loopstation → Export. Zielbrowser Chrome/Edge (Desktop). Plan: `docs/PLAN.md`,
+Stand und offene Punkte: `docs/PROGRESS.md`.
+
+## Befehle
+
+Node ≥ 20.19 nötig (Vite 8). Das System-Node unter `C:\Program Files\nodejs` ist 18.15 –
+`npm run …` greift darauf zurück und scheitert. Deshalb direkt mit dem fnm-Node aufrufen:
+
+```bash
+node node_modules/vitest/vitest.mjs run          # Unit-Tests
+node node_modules/typescript/bin/tsc --noEmit    # Typprüfung
+node node_modules/vite/bin/vite.js build         # Build
+```
+
+Dev-Server: `summwerk-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absolutem Pfad).
+`?test` aktiviert `window.__sw` (projectStore, uiStore, engine, cmd, `notes([[pitch,start,dur]])`,
+`reset()`, `clip()`). Nach HMR zeigt `__sw` auf alte Store-Instanzen → Seite neu laden.
+
+## Architektur (drei Schichten, strikt getrennt)
+
+- `src/model/` – reines TypeScript: Typen, Zeit (Ticks), Tonleitern, Schema-Prüfung,
+  reine Operationen in `ops/`. Kein React, kein Tone.
+- `src/state/` – Zustand-Stores (vanilla). `projectStore`: Projekt + Undo/Redo über
+  Immer-Patches (`dispatch(label, recipe, {coalesceKey})`, `begin/commit/cancel` für Ziehgesten).
+  `uiStore`: Auswahl, Werkzeug, Raster, Zoom … – nicht im Undo.
+- `src/audio/` – Tone.js. `engine.ts` gleicht den Graphen mit dem Projekt ab (nur lesend).
+  `scheduler.ts` plant alle 1/16 das nächste Fenster; `events.ts` ist die reine Ereignislogik
+  (Transport läuft linear ohne Tone-Loop, Wiederholungen berechnet `events.ts`).
+  `instruments/registry.ts` = Preset-Liste.
+- `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
+  (alle Aktionen für UI, Tastatur, Test-Harness).
+- `src/ui/` – React-Komponenten; Piano-Roll zeichnet per Canvas (`pianoroll/view.ts` ist reine
+  Geometrie + Zeichnen, `PianoRoll.tsx` die Eingabe). `keyboard.ts` = zentrale Kürzel.
+- `src/persistence/` – JSON-Datei (File System Access API, Fallback Download).
+
+## Datenmodell (Kurzfassung, Details in `src/model/types.ts`)
+
+Projekt { bpm, timeSig, key, tracks[], clips{}, arrangement[], pads[], loop, master }.
+Zeit in Ticks, **PPQ = 480** (1/16 = 120). Tempo immer in Viertelnoten.
+Clip gehört zu einer Spur (`trackId`), Länge in ganzen Takten (als Ticks gespeichert),
+Noten relativ zum Clip. Drums = Clips mit Noten (Pitch = GM-Drumnummer).
+Platzierung { clipId, start, offset, length } – Schneiden/Trimmen nicht-destruktiv,
+Strecken/Stauchen verändert den Clip.
+
+## Konventionen
+
+- UI-Texte, Kommentare, Tests: Deutsch. Bezeichner: Englisch. Notennamen deutsch (H statt B), MIDI 60 = C4.
+- Jede Projektänderung über `dispatch` (bzw. `commands.ts`) – nie den Store direkt setzen.
+- Modell-Operationen sind reine Funktionen und bekommen Unit-Tests in `tests/` (spiegelt `src/`).
+- Keine Samples/Assets: alle Klänge synthetisch, Icons als eigene SVG-Pfade.
+- Neue Laufzeit-Abhängigkeiten nur nach Prüfung von Version und Lizenz (Tabelle in `docs/PLAN.md`).
+- Tastenkürzel nur in `ui/keyboard.ts`; Eingabefelder haben Vorrang (`isTypingTarget`).
+- Nach jeder Etappe: Tests, Typprüfung, Build, Browser-Check, `docs/PROGRESS.md`, lokaler Commit,
+  dann auf Feedback warten. Git nur lokal.
