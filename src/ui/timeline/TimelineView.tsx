@@ -21,7 +21,10 @@ const GRIDS: { id: ArrGrid; label: string }[] = [
   { id: '1/16', label: '1/16' },
 ];
 
-export const TIMELINE_HINT = (tool: ArrTool) => TOOLS.find((t) => t.id === tool)!.hint;
+export const TIMELINE_HINT = (tool: ArrTool, automation = false) =>
+  automation
+    ? 'Lautstärke: Klick setzt einen Punkt · Ziehen verschiebt · Doppelklick oder Rechtsklick löscht · Alt: ohne Raster'
+    : TOOLS.find((t) => t.id === tool)!.hint;
 
 export function TimelineView() {
   return (
@@ -38,9 +41,18 @@ function TimelineToolbar() {
   const grid = useUi((s) => s.arrGrid);
   const stretchBars = useUi((s) => s.stretchBars);
   const selCount = useUi((s) => s.arrSelection.size);
+  const showAutomation = useUi((s) => s.showAutomation);
   const set = uiStore.getState().set;
   return (
     <div className="rolltools">
+      <button
+        className={`btn toggle ${showAutomation ? 'on' : ''}`}
+        aria-pressed={showAutomation}
+        onClick={() => set({ showAutomation: !showAutomation })}
+        title="Lautstärke-Kurven zeigen und bearbeiten (Fades): Klick setzt Punkt, Ziehen verschiebt, Doppel-/Rechtsklick löscht"
+      >
+        <Icon name="automation" /> <span className="lbl">Lautstärke</span>
+      </button>
       <div className="seg" role="group" aria-label="Werkzeug">
         {TOOLS.map((t) => (
           <button

@@ -139,6 +139,9 @@ function handleLetter(k: string): boolean {
     case 'e':
       cmd.setView('clip');
       return true;
+    case 'x':
+      cmd.setView('mixer');
+      return true;
     case 'l':
       cmd.toggleLoop();
       return true;

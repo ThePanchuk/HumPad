@@ -7,7 +7,7 @@ import type { ClipId, NoteId, PlacementId, Tick, TrackId } from '../model/types'
 export type PianoTool = 'draw' | 'select';
 export type ArrTool = 'pointer' | 'stretch' | 'cut' | 'trim' | 'erase';
 export type ArrGrid = 'bar' | '1/4' | '1/8' | '1/16';
-export type View = 'timeline' | 'clip';
+export type View = 'timeline' | 'clip' | 'mixer';
 
 export interface UiState {
   activeTrackId: TrackId | null;
@@ -46,6 +46,8 @@ export interface UiState {
   arrStart: Tick;
   /** Zuletzt gewählter Clip je Spur – wird beim Klicken in die Spur gesetzt. */
   trackClip: Record<TrackId, ClipId>;
+  /** Zeitleiste zeigt und bearbeitet die Lautstärke-Kurven statt der Clips. */
+  showAutomation: boolean;
   /** Schmale Bildschirme: Seitenleiste als ausklappbares Menü. */
   sidebarOpen: boolean;
 
@@ -104,6 +106,7 @@ export function createUiStore(): UiStore {
     arrSelection: new Set(),
     arrStart: 0,
     trackClip: {},
+    showAutomation: false,
     set: (partial) => set(partial),
   }));
 }

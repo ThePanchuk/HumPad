@@ -9,7 +9,36 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
-## Etappe 5 – Bearbeitungsansicht ✅ (wartet auf Feedback)
+## Etappe 6 – Effekte und Mixer ✅ (wartet auf Feedback)
+
+Umgesetzt:
+- Dritte Ansicht „Mixer“ (Taste X). Zwischen Zeitleiste und Mixer läuft die Wiedergabe weiter; beide spielen das Arrangement.
+- Kanalzüge je Spur: Lautstärke-Fader (−60 … +6 dB, Doppelklick = 0 dB), Pegelanzeige, Panorama (Doppelklick = Mitte),
+  Stumm/Solo, Anzahl aktiver Effekte. Master-Zug mit Fader, Pegel und festem Limiter (−1 dBFS) gegen Übersteuerung.
+- Effektkette je Spur (Karten unter den Kanalzügen): hinzufügen, an/aus, Reihenfolge ↑↓, entfernen, Regler mit
+  Klartext-Werten (Hz/kHz, ms/s, %), Doppelklick = Standardwert.
+  Effekte: Hall (Raumgröße, Vorverzögerung, Anteil – synthetische Impulsantwort), Echo (Abstand im Takt 1/16 … 1/2 inkl.
+  punktiert, folgt dem Tempo; Wiederholungen; Anteil), Filter (Tiefpass/Hochpass, Frequenz logarithmisch, Resonanz),
+  Verzerrung (Stärke, Anteil).
+- Erweiterbar: Beschreibung als Daten in `src/model/effects.ts` (Parameter, Bereiche, Standardwerte), Klang in
+  `src/audio/effects/builders.ts`. Neuer Effekt = ein Eintrag in beiden; die Oberfläche baut die Regler selbst.
+- Lautstärke-Automation je Spur: Fade-In/Fade-Out-Knöpfe im Mixer (1/2/4/8 Takte, um die Clips der Spur herum),
+  „Kurve löschen“; in der Zeitleiste Schalter „Lautstärke“: Kurven sehen, Punkte setzen/ziehen/löschen (Doppel-/Rechtsklick).
+  Wirkt bei Arrangement-Wiedergabe, im Clip-Editor nicht.
+- Engine: Signalweg Instrument → Einschub → Effekte → Fade → Kanal → Master → Limiter; Effekte werden nur bei
+  Aufbauänderung neu verkabelt, Parameter live übernommen.
+
+Geprüft: 120 Unit-Tests grün (neu: Effekt-Beschreibungen, Begrenzung/Anzeige, Mixer-Grenzen, Effektkette,
+Automation-Interpolation, Punkte, Fades, Speichern/Laden, Undo). Im Browser gemessen: Tiefpass 400 Hz senkt den
+Höhenanteil von 8,3 % auf 1,2 %, Hall-Nachklang −44 dB statt −88 dB, Echo-Nachklang −26 dB (aus: Stille),
+Fader −12 dB senkt genau um 12 dB, Fade-In steigt über 2 Takte linear von 0 auf 1. Kurven-Gesten, Mixer in Handygröße.
+Nicht sichtbar geprüft: die Pegelbalken (bei verdecktem Fenster pausiert das Zeichnen; die Messwerte selbst kommen an).
+
+Offen / Ideen:
+- Send-Effekte (gemeinsamer Hall für mehrere Spuren) statt nur Einschübe.
+- Automation weiterer Parameter (z. B. Filterfrequenz).
+
+## Etappe 5 – Bearbeitungsansicht ✅
 
 Umgesetzt:
 - Ansichtsumschalter „Zeitleiste“ / „Clip“ (Tasten Z / E). Projekte mit Arrangement öffnen in der Zeitleiste.

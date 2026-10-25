@@ -12,15 +12,18 @@ import {
   trimPlacement,
 } from '../../model/ops/arrangement';
 import { createId } from '../../model/ids';
+import { addAutomationPoint, moveAutomationPoint, removeAutomationPoint } from '../../model/ops/mixer';
 import { ticksPerBar } from '../../model/time';
 import type { PlacementId, Tick } from '../../model/types';
 import {
   drawArrangement,
+  hitAutomationPoint,
   hitPlacement,
   ppt,
   RULER_H,
   visibleTicks,
   xToTick,
+  yToGain,
   yToLane,
   type ArrView,
   type Overlay,
@@ -44,6 +47,7 @@ type Drag =
   | { kind: 'stretch'; id: PlacementId; start: Tick; length: Tick; newLength: Tick }
   | { kind: 'cut'; id: PlacementId; a: Tick; b: Tick; x0: number }
   | { kind: 'erase' }
+  | { kind: 'auto'; trackId: string; lane: number; index: number }
   | { kind: 'ruler'; a: Tick; b: Tick; x0: number }
   | { kind: 'pan'; x0: number; y0: number; tick0: number; scrollY0: number }
   | { kind: 'pinch'; mid0: Pt; dist0: number; zoom0: number; tickAtMid: number; scrollY0: number }
@@ -111,6 +115,7 @@ export function Timeline() {
         playhead,
         start: ui.arrStart,
         overlay: overlay.current,
+        showAutomation: ui.showAutomation,
       });
     };
     raf = requestAnimationFrame(frame);
@@ -222,6 +227,35 @@ export function Timeline() {
     if (x < v.headW) {
       const track = project.tracks[yToLane(v, y)];
       if (track) selectTrack(track.id);
+      return;
+    }
+
+    // Lautstärke-Kurven: Punkte setzen, ziehen, löschen (Rechtsklick/Doppelklick)
+    if (ui.showAutomation) {
+      const lane = yToLane(v, y);
+      const track = project.tracks[lane];
+      if (!track) return;
+      const radius = e.pointerType === 'touch' ? 14 : 8;
+      const pt = hitAutomationPoint(v, project, x, y, radius);
+      if (pt && (e.button === 2 || e.detail >= 2)) {
+        ps.dispatch('Lautstärke-Punkt löschen', (p) => removeAutomationPoint(p, track.id, pt.index));
+        return;
+      }
+      if (e.button !== 0) return;
+      const tick = Math.max(0, snap(xToTick(v, x), e));
+      const gain = yToGain(v, lane, y);
+      if (pt) {
+        ps.begin('Lautstärke-Punkt verschieben');
+        drag.current = { kind: 'auto', trackId: track.id, lane, index: pt.index };
+      } else {
+        ps.begin('Lautstärke-Punkt setzen');
+        const out = { index: -1 };
+        ps.dispatch('setzen', (p) => {
+          out.index = addAutomationPoint(p, track.id, tick, gain);
+        });
+        drag.current = { kind: 'auto', trackId: track.id, lane, index: out.index };
+      }
+      ui.set({ status: `Lautstärke ${Math.round(gain * 100)} %` });
       return;
     }
 
@@ -357,6 +391,11 @@ export function Timeline() {
     if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) touches.current.set(e.pointerId, { x, y });
     const project = projectStore.getState().project;
 
+    if (!d && uiStore.getState().showAutomation) {
+      const onPoint = y > RULER_H && x > v.headW && hitAutomationPoint(v, project, x, y, 8);
+      canvas.style.cursor = y < RULER_H || x < v.headW ? 'pointer' : onPoint ? 'move' : 'crosshair';
+      return;
+    }
     if (!d) {
       const tool = uiStore.getState().arrTool;
       const hit = y > RULER_H && x > v.headW ? hitPlacement(v, project, x, y, 8) : null;
@@ -404,6 +443,17 @@ export function Timeline() {
         d.b = snap(tick, e, ticksPerBar(project.timeSig));
         setOverlay({ loopDrag: Math.abs(x - d.x0) > 4 ? { a: d.a, b: d.b } : undefined });
         break;
+      case 'auto': {
+        const gain = yToGain(v, d.lane, y);
+        const at = Math.max(0, snap(tick, e));
+        const out = { index: d.index };
+        ps.dispatch('verschieben', (p) => {
+          out.index = moveAutomationPoint(p, d.trackId, d.index, at, gain);
+        });
+        d.index = out.index;
+        uiStore.getState().set({ status: `Lautstärke ${Math.round(gain * 100)} %` });
+        break;
+      }
       case 'erase': {
         const hit = hitPlacement(v, project, x, y, 0);
         if (hit) ps.dispatch('x', (p) => deletePlacements(p, new Set([hit.pl.id])));
@@ -482,6 +532,7 @@ export function Timeline() {
         break;
       }
       case 'trim':
+      case 'auto':
         ps.commit();
         break;
       case 'erase':
@@ -509,7 +560,7 @@ export function Timeline() {
     drag.current = null;
     touches.current.clear();
     setOverlay({});
-    if (d && (d.kind === 'move' || d.kind === 'trim' || d.kind === 'erase')) projectStore.getState().cancel();
+    if (d && (d.kind === 'move' || d.kind === 'trim' || d.kind === 'erase' || d.kind === 'auto')) projectStore.getState().cancel();
   }
 
   return (

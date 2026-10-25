@@ -49,6 +49,9 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
   Clips verwalten), `audio/events.ts` (Modus `arrangement` mit Startmarke und Loop, Song-Abschnitte),
   `ui/timeline/` (Canvas-Ansicht + Werkzeuge), `app/arrangeCommands.ts`. In Immer-Entwürfen kein
   `structuredClone` verwenden (scheitert an Proxys) – `cloneClip()` nutzen.
+- Mixer/Effekte: `model/effects.ts` (Effekt-Beschreibungen als Daten), `model/ops/mixer.ts` (Lautstärke, Pan,
+  Effektkette, Automation, Fades), `audio/effects/builders.ts` (Tone-Bausteine), `ui/mixer/MixerView.tsx`,
+  `app/mixerCommands.ts`. Automation wirkt über den Fenster-Rückruf des Schedulers (`engine.automate`).
 - `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
   (alle Aktionen für UI, Tastatur, Test-Harness).
 - `src/ui/` – React-Komponenten; Step-Sequencer (`stepseq/`) ist DOM-basiert, Schritte = Sicht auf die

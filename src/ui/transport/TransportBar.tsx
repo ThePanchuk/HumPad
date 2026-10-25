@@ -75,6 +75,14 @@ export function TransportBar() {
         >
           <Icon name="pencil" /> <span className="lbl">Clip</span>
         </button>
+        <button
+          className={`btn ${view === 'mixer' ? 'on' : ''}`}
+          aria-pressed={view === 'mixer'}
+          onClick={() => cmd.setView('mixer')}
+          title="Mixer: Lautstärke, Panorama und Effekte (X)"
+        >
+          <Icon name="mixer" /> <span className="lbl">Mixer</span>
+        </button>
       </div>
       <button
         className={`btn play ${playing ? 'on' : ''}`}

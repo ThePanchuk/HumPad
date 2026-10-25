@@ -3,16 +3,30 @@ import { PPQ, ticksToSeconds } from '../model/time';
 import type { ClipId, Project, Tick, Track, TrackId } from '../model/types';
 import type { ProjectStore } from '../state/projectStore';
 import { clipPosition, collectEvents, playbackEnd, songPosition, type PlayState, type ScheduledEvent } from './events';
+import { automationGain } from '../model/ops/mixer';
+import { createEffect, type EffectNode } from './effects/builders';
 import { getPreset, type Voice } from './instruments/registry';
 import { Scheduler } from './scheduler';
 
 // Audio-Engine: liest das Projekt (nur lesend) und gleicht den Tone.js-Graphen ab.
-// Signalweg pro Spur: Instrument → Channel (Lautstärke/Pan/Mute/Solo) → Master → Limiter.
+// Signalweg pro Spur: Instrument → Einschub → Effekte … → Fade (Automation) →
+// Channel (Lautstärke/Pan/Mute/Solo) → Master → Limiter → Ausgang.
 
 interface TrackChannel {
   presetId: string;
   voice: Voice;
+  insert: Tone.Gain;
+  effects: { id: string; type: string; node: EffectNode }[];
+  /** Aufbau der Kette (Typen, Reihenfolge, an/aus) – bei Änderung wird neu verkabelt. */
+  chainSig: string;
+  fade: Tone.Gain;
   channel: Tone.Channel;
+  meter: Tone.Meter;
+}
+
+export interface Levels {
+  tracks: Record<TrackId, number>; // dBFS
+  master: number;
 }
 
 export interface EngineOptions {
@@ -23,6 +37,7 @@ export class AudioEngine {
   private channels = new Map<TrackId, TrackChannel>();
   private master: Tone.Gain | null = null;
   private limiter: Tone.Limiter | null = null;
+  private masterMeter: Tone.Meter | null = null;
   private click: Tone.Synth | null = null;
   private scheduler: Scheduler;
   private unsubscribe: (() => void) | null = null;
@@ -41,6 +56,7 @@ export class AudioEngine {
         events: (from, to) =>
           this.playState ? collectEvents(this.project, this.playState, from, to, this.opts.metronome()) : [],
         end: () => (this.playState ? playbackEnd(this.project, this.playState) : null),
+        window: (from, to, time, endTime) => this.automate(from, to, time, endTime),
       },
       (ev, time) => this.trigger(ev, time),
       (time) => Tone.getDraw().schedule(() => this.stop(), time),
@@ -63,6 +79,8 @@ export class AudioEngine {
         const transport = Tone.getTransport();
         transport.PPQ = PPQ;
         this.limiter = new Tone.Limiter(-1).toDestination();
+        this.masterMeter = new Tone.Meter({ smoothing: 0.8 });
+        this.limiter.connect(this.masterMeter);
         this.master = new Tone.Gain(1).connect(this.limiter);
         this.click = new Tone.Synth({
           oscillator: { type: 'square' },
@@ -89,8 +107,7 @@ export class AudioEngine {
     }
     for (const [id, ch] of this.channels) {
       if (!seen.has(id)) {
-        ch.voice.dispose();
-        ch.channel.dispose();
+        disposeChannel(ch);
         this.channels.delete(id);
       }
     }
@@ -100,20 +117,86 @@ export class AudioEngine {
     let ch = this.channels.get(track.id);
     if (!ch) {
       const channel = new Tone.Channel().connect(this.master!);
+      const meter = new Tone.Meter({ smoothing: 0.8 });
+      channel.connect(meter);
+      const fade = new Tone.Gain(1).connect(channel);
+      const insert = new Tone.Gain(1).connect(fade);
       const voice = getPreset(track.instrument.presetId).create();
-      voice.output.connect(channel);
-      ch = { presetId: track.instrument.presetId, voice, channel };
+      voice.output.connect(insert);
+      ch = { presetId: track.instrument.presetId, voice, insert, effects: [], chainSig: '', fade, channel, meter };
       this.channels.set(track.id, ch);
     } else if (ch.presetId !== track.instrument.presetId) {
       ch.voice.dispose();
       ch.voice = getPreset(track.instrument.presetId).create();
-      ch.voice.output.connect(ch.channel);
+      ch.voice.output.connect(ch.insert);
       ch.presetId = track.instrument.presetId;
     }
+    this.syncEffects(ch, track);
     ch.channel.volume.value = track.volumeDb;
     ch.channel.pan.value = track.pan;
     ch.channel.mute = track.mute;
     ch.channel.solo = track.solo;
+  }
+
+  /** Effektkette abgleichen: Aufbau ändern → neu verkabeln, sonst nur Parameter übernehmen. */
+  private syncEffects(ch: TrackChannel, track: Track): void {
+    const active = track.effects.filter((e) => e.enabled);
+    const sig = active.map((e) => `${e.id}:${e.type}`).join('|');
+    const bpm = this.project.bpm;
+    if (sig !== ch.chainSig) {
+      const keep = new Map(ch.effects.map((e) => [e.id, e]));
+      const next: TrackChannel['effects'] = [];
+      for (const e of active) {
+        const existing = keep.get(e.id);
+        if (existing && existing.type === e.type) {
+          keep.delete(e.id);
+          next.push(existing);
+        } else {
+          const node = createEffect(e.type, e.params, bpm);
+          if (node) next.push({ id: e.id, type: e.type, node });
+        }
+      }
+      keep.forEach((e) => e.node.dispose());
+      ch.insert.disconnect();
+      next.forEach((e) => e.node.output.disconnect());
+      let prev: Tone.ToneAudioNode = ch.insert;
+      for (const e of next) {
+        prev.connect(e.node.input);
+        prev = e.node.output;
+      }
+      prev.connect(ch.fade);
+      ch.effects = next;
+      ch.chainSig = sig;
+    }
+    for (const e of ch.effects) {
+      const data = active.find((x) => x.id === e.id);
+      if (data) e.node.update(data.params, bpm);
+    }
+  }
+
+  /** Lautstärke-Automation je Scheduler-Fenster (nur in der Zeitleiste). */
+  private automate(from: Tick, to: Tick, time: number, endTime: number): void {
+    const state = this.playState;
+    for (const track of this.project.tracks) {
+      const ch = this.channels.get(track.id);
+      if (!ch) continue;
+      const pts = track.automation.volume;
+      if (!state || state.mode !== 'arrangement' || pts.length === 0) {
+        ch.fade.gain.setValueAtTime(1, time);
+        continue;
+      }
+      const a = automationGain(pts, songPosition(state, from));
+      const b = automationGain(pts, songPosition(state, to));
+      ch.fade.gain.setValueAtTime(a, time);
+      ch.fade.gain.linearRampToValueAtTime(b, endTime);
+    }
+  }
+
+  /** Aktuelle Pegel (dBFS) aller Spuren und des Masters – für die Anzeigen im Mixer. */
+  levels(): Levels {
+    const tracks: Record<TrackId, number> = {};
+    for (const [id, ch] of this.channels) tracks[id] = toDb(ch.meter.getValue());
+    return { tracks, master: this.masterMeter ? toDb(this.masterMeter.getValue()) : -Infinity };
   }
 
   private trigger(ev: ScheduledEvent, time: number): void {
@@ -154,7 +237,11 @@ export class AudioEngine {
     transport.cancel();
     this.playState = null;
     const now = Tone.now();
-    for (const ch of this.channels.values()) ch.voice.releaseAll(now);
+    for (const ch of this.channels.values()) {
+      ch.voice.releaseAll(now);
+      ch.fade.gain.cancelScheduledValues(now);
+      ch.fade.gain.setValueAtTime(1, now);
+    }
   }
 
   get isPlaying(): boolean {
@@ -259,10 +346,7 @@ export class AudioEngine {
   dispose(): void {
     this.stopInternal();
     this.unsubscribe?.();
-    for (const ch of this.channels.values()) {
-      ch.voice.dispose();
-      ch.channel.dispose();
-    }
+    for (const ch of this.channels.values()) disposeChannel(ch);
     this.channels.clear();
     for (const p of this.presetPreviews.values()) {
       clearTimeout(p.timer);
@@ -272,5 +356,20 @@ export class AudioEngine {
     this.click?.dispose();
     this.master?.dispose();
     this.limiter?.dispose();
+    this.masterMeter?.dispose();
   }
+}
+
+function disposeChannel(ch: TrackChannel): void {
+  ch.voice.dispose();
+  ch.effects.forEach((e) => e.node.dispose());
+  ch.insert.dispose();
+  ch.fade.dispose();
+  ch.meter.dispose();
+  ch.channel.dispose();
+}
+
+function toDb(v: number | number[]): number {
+  const x = Array.isArray(v) ? Math.max(...v) : v;
+  return Number.isFinite(x) ? x : -Infinity;
 }

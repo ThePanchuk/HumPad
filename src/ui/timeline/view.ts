@@ -54,8 +54,36 @@ export interface Overlay {
   loopDrag?: { a: Tick; b: Tick };
 }
 
+/** Senkrechter Bereich der Lautstärke-Kurve in einer Spur. */
+export function automationBand(v: ArrView, lane: number): { top: number; height: number } {
+  return { top: laneTop(v, lane) + 7, height: v.laneH - 14 };
+}
+
+export const gainToY = (v: ArrView, lane: number, gain: number) => {
+  const b = automationBand(v, lane);
+  return b.top + (1 - gain) * b.height;
+};
+
+export const yToGain = (v: ArrView, lane: number, y: number) => {
+  const b = automationBand(v, lane);
+  return Math.min(1, Math.max(0, (b.top + b.height - y) / b.height));
+};
+
+/** Punkt der Lautstärke-Kurve unter dem Zeiger. */
+export function hitAutomationPoint(v: ArrView, project: Project, x: number, y: number, radius: number): { lane: number; index: number } | null {
+  const lane = yToLane(v, y);
+  const track = project.tracks[lane];
+  if (!track) return null;
+  const pts = track.automation.volume;
+  for (let i = pts.length - 1; i >= 0; i--) {
+    if (Math.hypot(tickToX(v, pts[i].tick) - x, gainToY(v, lane, pts[i].gain) - y) <= radius) return { lane, index: i };
+  }
+  return null;
+}
+
 export interface ArrDrawInput {
   project: Project;
+  showAutomation: boolean;
   selection: Set<PlacementId>;
   activeTrackId: string | null;
   playhead: Tick | null;
@@ -146,7 +174,9 @@ export function drawArrangement(ctx: CanvasRenderingContext2D, v: ArrView, d: Ar
     }
   }
 
-  if (project.arrangement.length === 0) {
+  if (d.showAutomation) drawAutomation(ctx, v, project);
+
+  if (project.arrangement.length === 0 && !d.showAutomation) {
     ctx.fillStyle = C.muted;
     ctx.font = '13px system-ui, sans-serif';
     ctx.textBaseline = 'middle';
@@ -234,6 +264,48 @@ function drawPlacement(
     ctx.restore();
   }
   ctx.globalAlpha = 1;
+}
+
+function drawAutomation(ctx: CanvasRenderingContext2D, v: ArrView, project: Project): void {
+  // Clips abdunkeln, damit die Kurven im Vordergrund stehen
+  ctx.fillStyle = 'rgba(12,13,16,0.55)';
+  ctx.fillRect(v.headW, RULER_H, v.width - v.headW, v.height - RULER_H);
+  project.tracks.forEach((t, lane) => {
+    const top = laneTop(v, lane);
+    if (top > v.height || top + v.laneH < RULER_H) return;
+    const pts = t.automation.volume;
+    ctx.strokeStyle = t.color;
+    ctx.lineWidth = 2;
+    if (pts.length === 0) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(v.headW, gainToY(v, lane, 1));
+      ctx.lineTo(v.width, gainToY(v, lane, 1));
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = C.muted;
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textBaseline = 'top';
+      ctx.fillText('100 % – Klick setzt einen Punkt', v.headW + 8, gainToY(v, lane, 1) + 4);
+      return;
+    }
+    ctx.beginPath();
+    ctx.moveTo(v.headW, gainToY(v, lane, pts[0].gain));
+    for (const pt of pts) ctx.lineTo(tickToX(v, pt.tick), gainToY(v, lane, pt.gain));
+    ctx.lineTo(v.width, gainToY(v, lane, pts[pts.length - 1].gain));
+    ctx.stroke();
+    for (const pt of pts) {
+      ctx.beginPath();
+      ctx.arc(tickToX(v, pt.tick), gainToY(v, lane, pt.gain), 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = t.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  });
 }
 
 function drawGhost(ctx: CanvasRenderingContext2D, v: ArrView, start: Tick, length: Tick, lane: number, label?: string): void {

@@ -57,7 +57,7 @@ function selectedIds(): Set<string> {
  */
 function playState(): PlayState | null {
   const p = ps().project;
-  if (ui().view === 'timeline') {
+  if (ui().view !== 'clip') {
     return {
       mode: 'arrangement',
       start: ui().arrStart,
@@ -181,9 +181,11 @@ export function selectClip(clipId: string, open = false): void {
   refreshPlayState();
 }
 
-export function setView(view: 'timeline' | 'clip'): void {
+export function setView(view: 'timeline' | 'clip' | 'mixer'): void {
   if (ui().view === view) return;
-  engine.stop();
+  // Zeitleiste und Mixer spielen beide das Arrangement: dazwischen läuft die Musik weiter.
+  const arrangement = (v: string) => v !== 'clip';
+  if (arrangement(ui().view) !== arrangement(view)) engine.stop();
   ui().set({ view });
 }
 

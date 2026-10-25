@@ -11,6 +11,8 @@ export interface SchedulerSource {
   events(from: Tick, to: Tick): ScheduledEvent[];
   /** Globaler Tick, an dem die Wiedergabe endet (null = endlos). */
   end(): Tick | null;
+  /** Wird je Fenster aufgerufen (z. B. für Lautstärke-Automation). */
+  window?(from: Tick, to: Tick, time: number, endTime: number): void;
 }
 
 /**
@@ -49,6 +51,7 @@ export class Scheduler {
       this.onEnd(time);
       return;
     }
+    this.source.window?.(from, to, time, time + ticksToSeconds(to - from, bpm));
     for (const ev of this.source.events(from, to)) {
       this.sink(ev, time + ticksToSeconds(ev.tick - from, bpm));
     }
