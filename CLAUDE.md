@@ -55,6 +55,10 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
 - Loopstation: `loopstation/padLogic.ts` (rein: Wünsche, Taktgrenzen, Positionen, Performance), `model/ops/pads.ts`
   (Pad-Liste), Engine-Modus `pads` (Taktgrenzen im Fenster-Rückruf `automate`), `app/padCommands.ts`
   (Pads, Bänke, Live-Loop, Performance), `ui/pads/PadView.tsx`.
+- Export/Speichern: `export/render.ts` (Offline-Rendering mit eigener Hülle `offline()`, MP3 per LAME, nachgeladen),
+  `export/wav.ts`, `export/midi.ts` (Bereich + MIDI), `export/zip.ts` (für Artefakt-Downloads),
+  `persistence/fileio.ts` (`saveBinaryFile`), `persistence/autosave.ts` + `app/autosave.ts` (IndexedDB, letzte 10),
+  `app/exportCommands.ts`, `ui/export/`. Dynamische Imports im Browser-Test: nach HMR auf andere Modul-Instanzen achten.
 - `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
   (alle Aktionen für UI, Tastatur, Test-Harness).
 - `src/ui/` – React-Komponenten; Step-Sequencer (`stepseq/`) ist DOM-basiert, Schritte = Sicht auf die

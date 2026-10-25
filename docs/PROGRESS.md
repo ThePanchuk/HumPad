@@ -9,7 +9,34 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
-## Etappe 7 – Loopstation ✅ (wartet auf Feedback)
+## Etappe 8 – Export und Speichern ✅ (wartet auf Feedback)
+
+Umgesetzt:
+- Button „Export“ in der Kopfzeile: WAV 16/24 Bit, MP3 128/192/320 kbit/s, MIDI; Bereich „Ganzer Song“
+  (bis zur letzten Platzierung, auf ganze Takte) oder „Loop-Bereich“; Längenanzeige, Fortschritt, klare Fehlermeldung
+  bei leerer Zeitleiste.
+- WAV: Offline-Rendering (`src/export/render.ts`) mit demselben Signalweg wie die Wiedergabe – Instrumente, Effekte
+  (Hall wartet auf seine Impulsantwort), Lautstärke-Automation, Lautstärke/Pan/Stumm/Solo, Master + Limiter;
+  3 s Ausklang, Stille am Ende wird abgeschnitten. Eigene Offline-Hülle statt Tone.Offline: dessen Pause pro
+  Audio-Sekunde wird in verdeckten Fenstern auf ~1 s gebremst (20-s-Song: 17 s → rund 4 s).
+- MP3: LAME (`@breezystack/lamejs`, LGPL) wird erst beim MP3-Export nachgeladen (eigener Chunk), kodiert in Häppchen.
+- MIDI (`@tonejs/midi`): eine Spur pro Instrument mit GM-Programm, Drums auf Kanal 10, Tempo und Taktart,
+  stumme Spuren weg, Solo beachtet; 480 Ticks pro Viertel wie in HumPad.
+- Speichern der Dateien: Datei-Dialog (Chrome/Edge) bzw. Download. Im claude.ai-Artefakt sind nur bestimmte Endungen
+  erlaubt – dort kommt die Datei als ZIP (eigener ZIP-Schreiber `src/export/zip.ts`).
+- Autosave im Browser (IndexedDB, `src/persistence/autosave.ts`): ungespeicherte Änderungen werden 2 s nach der
+  letzten Änderung gesichert (und beim Verlassen der Seite), die letzten 10 Stände bleiben. Beim Start wird der
+  letzte Stand angeboten; Button „Automatische Sicherungen“ (Uhr-Symbol) listet alle zum Laden. Mit `?test` aus.
+- Projekt als JSON speichern/laden gab es schon (Etappe 1).
+
+Geprüft: 143 Unit-Tests grün (neu: WAV-Kopf/Verschachtelung/Begrenzung/24 Bit/Stille, 16-Bit-Wandlung, CRC-32 und
+ZIP-Aufbau, Exportbereich, MIDI-Rundreise mit Spuren/Kanälen/Noten/Tempo/Taktart/Programm, Loop-Bereich, stumme Spuren,
+Beispielprojekt). Im Browser: Offline-Render des Beispiels (auch mit Hall, Echo, 8-Bit-Kit) – richtige Länge, Spitze
+−1,5 dB (Limiter), Fade-In und Solo wirken; MP3 mit gültigem Rahmenkopf; Wiedergabe nach Export ok; Autosave mit
+10er-Grenze, Wiederherstellen nach Neuladen, Sicherungs- und Export-Dialog, Handygröße.
+Nicht geprüft: das tatsächliche Speichern über Datei-Dialog bzw. die Download-Freigabe im Artefakt (öffnet Systemdialoge).
+
+## Etappe 7 – Loopstation ✅
 
 Umgesetzt:
 - Vierte Ansicht „Pads“ (Taste P). Gleiche Clips, gleiches Tempo; das Arrangement schweigt, ein globaler Takt läuft durch.

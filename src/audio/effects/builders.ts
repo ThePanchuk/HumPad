@@ -9,6 +9,8 @@ export interface EffectNode {
   readonly output: Tone.ToneAudioNode;
   update(params: Record<string, number>, bpm: number): void;
   dispose(): void;
+  /** Erfüllt, sobald der Effekt klingt (Hall berechnet seine Impulsantwort asynchron). */
+  ready?: Promise<unknown>;
 }
 
 type Builder = (params: Record<string, number>, bpm: number) => EffectNode;
@@ -29,7 +31,7 @@ const BUILDERS: Record<EffectType, Builder> = {
     const node = new Tone.Reverb({ decay: p.decay, preDelay: p.preDelay, wet: p.mix });
     let decay = p.decay;
     let preDelay = p.preDelay;
-    return single(node, (n, q) => {
+    const fx = single(node, (n, q) => {
       if (q.decay !== decay || q.preDelay !== preDelay) {
         decay = q.decay;
         preDelay = q.preDelay;
@@ -39,6 +41,7 @@ const BUILDERS: Record<EffectType, Builder> = {
       }
       n.wet.value = q.mix;
     });
+    return { ...fx, ready: node.ready };
   },
   delay: (p, bpm) =>
     single(new Tone.FeedbackDelay({ delayTime: (60 / bpm) * p.beats, feedback: p.feedback, wet: p.mix, maxDelay: 4 }), (n, q, b) => {

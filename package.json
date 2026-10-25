@@ -12,6 +12,8 @@
     "artifact": "vite build --mode artifact && node scripts/build-artifact.mjs"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "@tonejs/midi": "^2.0.28",
     "immer": "^11.2.9",
     "pitchy": "^4.1.0",
     "react": "^19.3.1",

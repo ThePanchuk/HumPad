@@ -1,4 +1,6 @@
+import { openSnapshots } from '../app/autosave';
 import * as cmd from '../app/commands';
+import { openExport } from '../app/exportCommands';
 import { useHistory, useProject } from '../app/singletons';
 import { Icon } from './common/Icon';
 
@@ -34,6 +36,12 @@ export function TopBar() {
         </button>
         <button className="btn" onClick={() => void cmd.saveProject()} title="Speichern (Strg+S)">
           <Icon name="save" /> <span className="lbl">Speichern</span>
+        </button>
+        <button className="btn" onClick={openExport} title="Als WAV, MP3 oder MIDI exportieren">
+          <Icon name="download" /> <span className="lbl">Export</span>
+        </button>
+        <button className="btn icon" onClick={() => void openSnapshots()} title="Automatische Sicherungen im Browser" aria-label="Automatische Sicherungen">
+          <Icon name="history" />
         </button>
         <button className="btn ghost desktop-only" onClick={() => void cmd.saveProject(true)} title="Speichern unter (Strg+Umschalt+S)">
           Speichern unter…

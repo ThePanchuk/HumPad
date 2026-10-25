@@ -12,10 +12,10 @@ Stand: 2026-10-24 · Ziel: Chrome/Edge (Desktop) · nur Eigengebrauch
 | typescript | 7.0.2 | Apache-2.0 | neuer nativer Compiler; Fallback auf 5.9, falls Tooling hakt |
 | tone | 15.1.22 | MIT | Audio-Engine, Transport, Synths, Effekte, Offline-Rendering |
 | pitchy | 4.1.0 | MIT | Tonhöhenerkennung (McLeod-Methode), liefert Tonhöhe + Klarheit; Abhängigkeit fft.js 4.0.4 (MIT) |
-| @tonejs/midi | 2.0.28 | MIT | MIDI-Export (und Lesen für Tests) |
+| @tonejs/midi | 2.0.28 | MIT | MIDI-Export (und Lesen für Tests); Abhängigkeiten midi-file 1.2.4 (MIT), array-flatten 3.0.0 (MIT) |
 | zustand | 5.0.16 | MIT | Store |
 | immer | 11.2.9 | MIT | unveränderliche Updates + Patches für Undo/Redo |
-| idb | 8.0.4 | ISC | IndexedDB-Autosave (Etappe 8) |
+| idb | – | – | nicht nötig: Autosave nutzt IndexedDB direkt (kleiner eigener Wrapper) |
 | vitest | 5.0.5 | MIT | Unit-Tests |
 | **@breezystack/lamejs** | 1.2.7 | **LGPL-3.0** | MP3-Encoder (Fork von lamejs 1.2.1 mit funktionierenden ES-Modulen) |
 

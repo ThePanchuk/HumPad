@@ -1,4 +1,6 @@
 import * as arr from '../app/arrangeCommands';
+import { closeSnapshots, snapshotStore } from '../app/autosave';
+import { closeExport, exportStore } from '../app/exportCommands';
 import * as pads from '../app/padCommands';
 import * as cmd from '../app/commands';
 import { uiStore } from '../app/singletons';
@@ -33,6 +35,13 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 export function installKeyboard(): () => void {
   const onKey = (e: KeyboardEvent) => {
     if (dialogStore.getState().current) return;
+    if (exportStore.getState().open || snapshotStore.getState().open) {
+      if (e.key === 'Escape') {
+        closeExport();
+        closeSnapshots();
+      }
+      return;
+    }
     if (recordStore.getState().open) {
       handleRecordKeys(e);
       return;

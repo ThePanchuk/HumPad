@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { engine, projectStore, uiStore, useProject, useUi } from './app/singletons';
+import { installAutosave, offerRestore } from './app/autosave';
 import { DialogHost } from './ui/common/dialog';
+import { ExportDialog } from './ui/export/ExportDialog';
+import { SnapshotsDialog } from './ui/export/SnapshotsDialog';
 import { RecordDialog } from './ui/record/RecordDialog';
 import { installKeyboard } from './ui/keyboard';
 import { PianoRoll } from './ui/pianoroll/PianoRoll';
@@ -14,6 +17,8 @@ import { TimelineView, TIMELINE_HINT } from './ui/timeline/TimelineView';
 import { TopBar } from './ui/TopBar';
 import { TrackPanel } from './ui/tracks/TrackPanel';
 import { TransportBar } from './ui/transport/TransportBar';
+
+const TEST_MODE = new URLSearchParams(location.search).has('test');
 
 const PAD_HINTS = [
   'Pad oder Taste 1–9, 0: starten/stoppen zum nächsten Takt',
@@ -55,6 +60,13 @@ export function App() {
   const showAutomation = useUi((s) => s.showAutomation);
 
   useEffect(() => installKeyboard(), []);
+  // Autosave im Browser; in der Test-Harness (?test) aus, damit Tests nichts hinterlassen.
+  useEffect(() => {
+    if (TEST_MODE) return;
+    const off = installAutosave();
+    void offerRestore();
+    return off;
+  }, []);
   // iOS gibt Audio erst nach touchend/click frei – beim ersten Tippen die Engine starten.
   useEffect(() => {
     const unlock = () => void engine.ensureStarted();
@@ -103,6 +115,8 @@ export function App() {
         )}
       </div>
       <RecordDialog />
+      <ExportDialog />
+      <SnapshotsDialog />
       <DialogHost />
       <footer className="statusbar">
         <span className="status" role="status">

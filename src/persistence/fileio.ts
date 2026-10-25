@@ -6,7 +6,7 @@ import type { Project } from '../model/types';
 
 interface FileHandleLike {
   name: string;
-  createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>;
+  createWritable(): Promise<{ write(data: string | Blob): Promise<void>; close(): Promise<void> }>;
   getFile(): Promise<File>;
 }
 
@@ -21,10 +21,10 @@ let currentHandle: FileHandleLike | null = null;
 
 // Als claude.ai-Artefakt: Speichern nur über die Fähigkeit „downloads“ (der Rahmen sperrt
 // Datei-Dialoge und Download-Links).
-type ArtifactDownloads = { save(req: { filename: string; data: string }): Promise<unknown> };
+type ArtifactDownloads = { save(req: { filename: string; data: string | Blob }): Promise<unknown> };
 type ClaudeWindow = Window & { claude?: { use(name: string): Promise<unknown> } };
 
-function inArtifact(): boolean {
+export function inArtifact(): boolean {
   return typeof (window as ClaudeWindow).claude?.use === 'function';
 }
 
@@ -112,4 +112,54 @@ export async function openProjectFile(): Promise<{ project: Project; name: strin
 
 export function forgetFileHandle(): void {
   currentHandle = null;
+}
+
+/** Dateiname ohne verbotene Zeichen. */
+export function safeName(name: string, fallback = 'humpad'): string {
+  return name.trim().replace(/[\\/:*?"<>|]+/g, '_') || fallback;
+}
+
+/**
+ * Speichert eine erzeugte Datei (Export). Im claude.ai-Artefakt sind nur bestimmte
+ * Endungen erlaubt – dort wird die Datei in ein ZIP gepackt. Gibt den Dateinamen
+ * zurück oder null bei Abbruch.
+ */
+export async function saveBinaryFile(filename: string, data: Uint8Array | ArrayBuffer, mime: string, description: string): Promise<string | null> {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  const blob = new Blob([bytes as BlobPart], { type: mime });
+  const w = window as PickerWindow;
+  if (inArtifact()) {
+    const downloads = await artifactDownloads();
+    if (!downloads) throw new Error('Speichern ist in dieser Ansicht nicht verfügbar.');
+    const { zipFiles } = await import('../export/zip');
+    const zipName = `${filename.replace(/\.[^.]+$/, '')}.zip`;
+    const zip = zipFiles([{ name: filename, data: bytes }]);
+    try {
+      await downloads.save({ filename: zipName, data: new Blob([zip as BlobPart], { type: 'application/zip' }) });
+      return zipName;
+    } catch (e) {
+      if ((e as { code?: string }).code === 'declined') return null;
+      throw new Error((e as { message?: string }).message ?? String(e));
+    }
+  }
+  if (w.showSaveFilePicker) {
+    const ext = filename.slice(filename.lastIndexOf('.'));
+    try {
+      const handle = await w.showSaveFilePicker({ suggestedName: filename, types: [{ description, accept: { [mime]: [ext] } }] });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return handle.name;
+    } catch (e) {
+      if (isAbort(e)) return null;
+      // sonst weiter mit Download
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return filename;
 }
