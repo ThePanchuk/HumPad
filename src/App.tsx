@@ -9,10 +9,18 @@ import { PresetBrowser } from './ui/instruments/PresetBrowser';
 import { StepSequencer } from './ui/stepseq/StepSequencer';
 import { StepToolbar } from './ui/stepseq/StepToolbar';
 import { MixerView } from './ui/mixer/MixerView';
+import { PadView } from './ui/pads/PadView';
 import { TimelineView, TIMELINE_HINT } from './ui/timeline/TimelineView';
 import { TopBar } from './ui/TopBar';
 import { TrackPanel } from './ui/tracks/TrackPanel';
 import { TransportBar } from './ui/transport/TransportBar';
+
+const PAD_HINTS = [
+  'Pad oder Taste 1–9, 0: starten/stoppen zum nächsten Takt',
+  'Erneut drücken nimmt einen wartenden Wechsel zurück',
+  'Bild auf/ab: Bank wechseln',
+  'Esc: alle stoppen',
+];
 
 const MIXER_HINTS = [
   'Kanalzug anklicken: Effekte dieser Spur bearbeiten',
@@ -80,6 +88,8 @@ export function App() {
           <TimelineView />
         ) : view === 'mixer' ? (
           <MixerView />
+        ) : view === 'pads' ? (
+          <PadView />
         ) : isDrums ? (
           <div className="editor">
             <StepToolbar />
@@ -103,6 +113,8 @@ export function App() {
             ? TIMELINE_HINT(arrTool, showAutomation)
             : view === 'mixer'
               ? MIXER_HINTS.join('   ·   ')
+              : view === 'pads'
+                ? PAD_HINTS.join('   ·   ')
               : (isDrums ? DRUM_HINTS : HINTS).join('   ·   ')}
         </span>
       </footer>

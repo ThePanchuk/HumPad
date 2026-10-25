@@ -1,8 +1,26 @@
 import * as Tone from 'tone';
-import { PPQ, ticksToSeconds } from '../model/time';
-import type { ClipId, Project, Tick, Track, TrackId } from '../model/types';
+import { PPQ, ticksPerBar, ticksToSeconds } from '../model/time';
+import type { ClipId, PadMode, Project, Tick, Track, TrackId } from '../model/types';
+import {
+  applyBoundary,
+  createPadRuntime,
+  nextBoundary,
+  requestStopAll,
+  requestToggle,
+  type ActivePad,
+  type PadRuntime,
+  type PerfEvent,
+} from '../loopstation/padLogic';
 import type { ProjectStore } from '../state/projectStore';
-import { clipPosition, collectEvents, playbackEnd, songPosition, type PlayState, type ScheduledEvent } from './events';
+import {
+  clipPosition,
+  collectEvents,
+  playbackEnd,
+  songPosition,
+  type PadsPlayState,
+  type PlayState,
+  type ScheduledEvent,
+} from './events';
 import { automationGain } from '../model/ops/mixer';
 import { createEffect, type EffectNode } from './effects/builders';
 import { getPreset, type Voice } from './instruments/registry';
@@ -22,6 +40,11 @@ interface TrackChannel {
   fade: Tone.Gain;
   channel: Tone.Channel;
   meter: Tone.Meter;
+}
+
+export interface PadSnapshot {
+  active: ActivePad[];
+  pending: { clipId: string; action: 'start' | 'stop' }[];
 }
 
 export interface Levels {
@@ -45,6 +68,12 @@ export class AudioEngine {
   private listeners = new Set<() => void>();
   private startPromise: Promise<void> | null = null;
   private presetPreviews = new Map<string, { voice: Voice; timer: number }>();
+  /** Loopstation: Laufzeitzustand der Pads (überlebt Stopps nicht). */
+  private padRuntime: PadRuntime = createPadRuntime();
+  /** Hörbarer Zustand der Pads für die Oberfläche (wird zur Klangzeit aktualisiert). */
+  private padView: PadSnapshot = { active: [], pending: [] };
+  private perfLog: { from: Tick; activeAtStart: ActivePad[]; events: PerfEvent[] } | null = null;
+  private perfPendingStart = false;
 
   constructor(
     private store: ProjectStore,
@@ -174,9 +203,10 @@ export class AudioEngine {
     }
   }
 
-  /** Lautstärke-Automation je Scheduler-Fenster (nur in der Zeitleiste). */
+  /** Lautstärke-Automation je Scheduler-Fenster (nur in der Zeitleiste) und Pad-Taktgrenzen. */
   private automate(from: Tick, to: Tick, time: number, endTime: number): void {
     const state = this.playState;
+    if (state?.mode === 'pads' && from % ticksPerBar(this.project.timeSig) === 0) this.padBoundary(state.runtime, from, time);
     for (const track of this.project.tracks) {
       const ch = this.channels.get(track.id);
       if (!ch) continue;
@@ -190,6 +220,109 @@ export class AudioEngine {
       ch.fade.gain.setValueAtTime(a, time);
       ch.fade.gain.linearRampToValueAtTime(b, endTime);
     }
+  }
+
+  // ── Loopstation ──────────────────────────────────────────────────────
+
+  /** Taktgrenze im Scheduler: wartende Pad-Wünsche ausführen, Performance mitschreiben. */
+  private padBoundary(rt: PadRuntime, tick: Tick, time: number): void {
+    if (this.perfPendingStart) {
+      this.perfLog = { from: tick, activeAtStart: [...rt.active.values()], events: [] };
+      this.perfPendingStart = false;
+    }
+    if (rt.pending.size === 0) return;
+    const { started, stopped } = applyBoundary(rt, tick);
+    if (this.perfLog) {
+      for (const pad of stopped) this.perfLog.events.push({ tick, type: 'stop', pad });
+      for (const pad of started) this.perfLog.events.push({ tick, type: 'start', pad });
+    }
+    const snap = this.snapshotPads();
+    Tone.getDraw().schedule(() => {
+      this.padView = snap;
+      this.emit();
+    }, time);
+  }
+
+  private snapshotPads(): PadSnapshot {
+    const rt = this.padRuntime;
+    return {
+      active: [...rt.active.values()].map((p) => ({ ...p })),
+      pending: [...rt.pending].map(([clipId, r]) => ({ clipId, action: r.action })),
+    };
+  }
+
+  private padState(): PadsPlayState | null {
+    return this.playState?.mode === 'pads' ? this.playState : null;
+  }
+
+  /** Transport im Pad-Modus starten (falls nicht schon aktiv). */
+  async startPads(opts: { forceClick?: boolean } = {}): Promise<void> {
+    if (this.padState()) {
+      if (opts.forceClick !== undefined) this.padState()!.forceClick = opts.forceClick;
+      return;
+    }
+    this.padRuntime = createPadRuntime();
+    this.padView = { active: [], pending: [] };
+    await this.play({ mode: 'pads', runtime: this.padRuntime, forceClick: opts.forceClick });
+  }
+
+  /** Pad drücken: Start/Stopp zum nächsten Takt (oder Wunsch zurücknehmen). */
+  async togglePad(clipId: string, mode: PadMode): Promise<void> {
+    if (!this.padState()) await this.startPads();
+    requestToggle(this.padRuntime, clipId, mode);
+    this.padView = { ...this.padView, pending: this.snapshotPads().pending };
+    this.emit();
+  }
+
+  stopAllPads(): void {
+    if (!this.padState()) return;
+    requestStopAll(this.padRuntime);
+    this.padView = { ...this.padView, pending: this.snapshotPads().pending };
+    this.emit();
+  }
+
+  /** Pad sofort als laufend eintragen, mit Start in der Vergangenheit (nahtlos nach Live-Aufnahme). */
+  startPadAt(clipId: string, mode: PadMode, startTick: Tick): void {
+    if (!this.padState()) return;
+    const pad = { clipId, mode, startTick };
+    this.padRuntime.active.set(clipId, pad);
+    this.padRuntime.pending.delete(clipId);
+    this.perfLog?.events.push({ tick: startTick, type: 'start', pad });
+    this.padView = this.snapshotPads();
+    this.emit();
+  }
+
+  setPadsMuted(muted: boolean, forceClick?: boolean): void {
+    const s = this.padState();
+    if (!s) return;
+    s.mutePads = muted;
+    if (forceClick !== undefined) s.forceClick = forceClick;
+  }
+
+  pads(): PadSnapshot {
+    return this.padState() ? this.padView : { active: [], pending: [] };
+  }
+
+  /** Performance-Aufnahme beginnt an der nächsten Taktgrenze. */
+  startPerformance(): void {
+    this.perfLog = null;
+    this.perfPendingStart = true;
+  }
+
+  /** Performance beenden: liefert Mitschnitt (Ende = nächste Taktgrenze) oder null. */
+  stopPerformance(): { from: Tick; to: Tick; activeAtStart: ActivePad[]; events: PerfEvent[]; activeAtEnd: ActivePad[] } | null {
+    this.perfPendingStart = false;
+    const log = this.perfLog;
+    this.perfLog = null;
+    const g = this.globalTick();
+    if (!log || g === null) return null;
+    const bar = ticksPerBar(this.project.timeSig);
+    const to = Math.max(log.from + bar, nextBoundary(g, bar));
+    return { ...log, to, activeAtEnd: [...this.padRuntime.active.values()] };
+  }
+
+  get performanceRunning(): boolean {
+    return this.perfPendingStart || this.perfLog !== null;
   }
 
   /** Aktuelle Pegel (dBFS) aller Spuren und des Masters – für die Anzeigen im Mixer. */
@@ -213,6 +346,7 @@ export class AudioEngine {
     const transport = Tone.getTransport();
     if (transport.state === 'started') this.stopInternal();
     this.playState = state;
+    if (state.mode === 'pads') this.padRuntime = state.runtime;
     transport.ticks = 0;
     this.scheduler.start();
     transport.start('+0.05');
@@ -236,6 +370,10 @@ export class AudioEngine {
     transport.stop();
     transport.cancel();
     this.playState = null;
+    this.padRuntime = createPadRuntime();
+    this.padView = { active: [], pending: [] };
+    this.perfLog = null;
+    this.perfPendingStart = false;
     const now = Tone.now();
     for (const ch of this.channels.values()) {
       ch.voice.releaseAll(now);

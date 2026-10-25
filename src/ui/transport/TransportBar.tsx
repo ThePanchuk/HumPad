@@ -83,6 +83,14 @@ export function TransportBar() {
         >
           <Icon name="mixer" /> <span className="lbl">Mixer</span>
         </button>
+        <button
+          className={`btn ${view === 'pads' ? 'on' : ''}`}
+          aria-pressed={view === 'pads'}
+          onClick={() => cmd.setView('pads')}
+          title="Pads: Loopstation zum Live-Spielen (P)"
+        >
+          <Icon name="pads" /> <span className="lbl">Pads</span>
+        </button>
       </div>
       <button
         className={`btn play ${playing ? 'on' : ''}`}

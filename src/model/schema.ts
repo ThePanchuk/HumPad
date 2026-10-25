@@ -147,11 +147,16 @@ export function parseProject(json: unknown): Project {
   }
   const arrangement = arr(o.arrangement, 'arrangement').map((p, i) => parsePlacement(p, `arrangement[${i}]`));
   for (const p of arrangement) if (!clips[p.clipId]) fail('arrangement', `Clip ${p.clipId} existiert nicht`);
-  const pads = arr(o.pads, 'pads').map((p, i) => {
-    if (p === null) return null;
-    const id = str(p, `pads[${i}]`);
-    if (!clips[id]) fail(`pads[${i}]`, `Clip ${id} existiert nicht`);
-    return id;
+  // Ältere Dateien speichern Pads als Clip-IDs (oder null) – werden umgewandelt.
+  const pads: Project['pads'] = [];
+  arr(o.pads, 'pads').forEach((p, i) => {
+    if (p === null) return;
+    const slot = typeof p === 'string' ? { clipId: p, mode: 'start' } : obj(p, `pads[${i}]`);
+    const clipId = str(slot.clipId, `pads[${i}].clipId`);
+    const mode = str(slot.mode, `pads[${i}].mode`);
+    if (mode !== 'start' && mode !== 'sync') fail(`pads[${i}].mode`, `unbekannt: ${mode}`);
+    if (!clips[clipId]) fail(`pads[${i}]`, `Clip ${clipId} existiert nicht`);
+    pads.push({ clipId, mode });
   });
 
   return {

@@ -10,7 +10,7 @@ import { addDrumTrack, addInstrumentTrack, removeTrack, renameTrack, setTrackPre
 import type { Clip, Key, Note, TimeSignature, TrackId } from '../model/types';
 import type { PlayState } from '../audio/events';
 import { forgetFileHandle, openProjectFile, saveProjectFile } from '../persistence/fileio';
-import { saveFollow } from '../state/uiStore';
+import { saveFollow, type View } from '../state/uiStore';
 import { askConfirm, showMessage } from '../ui/common/dialog';
 import { engine, projectStore, uiStore } from './singletons';
 
@@ -57,6 +57,7 @@ function selectedIds(): Set<string> {
  */
 function playState(): PlayState | null {
   const p = ps().project;
+  if (ui().view === 'pads') return null; // Pads steuert die Loopstation selbst
   if (ui().view !== 'clip') {
     return {
       mode: 'arrangement',
@@ -88,6 +89,11 @@ function refreshPlayState(): void {
 export async function togglePlay(): Promise<void> {
   if (engine.isPlaying) {
     engine.stop();
+    return;
+  }
+  if (ui().view === 'pads') {
+    // In der Pad-Ansicht startet Play nur den durchlaufenden Takt (Metronom nach Einstellung)
+    await engine.startPads();
     return;
   }
   const state = playState();
@@ -181,11 +187,11 @@ export function selectClip(clipId: string, open = false): void {
   refreshPlayState();
 }
 
-export function setView(view: 'timeline' | 'clip' | 'mixer'): void {
+export function setView(view: View): void {
   if (ui().view === view) return;
   // Zeitleiste und Mixer spielen beide das Arrangement: dazwischen läuft die Musik weiter.
-  const arrangement = (v: string) => v !== 'clip';
-  if (arrangement(ui().view) !== arrangement(view)) engine.stop();
+  const mode = (v: View) => (v === 'clip' ? 'clips' : v === 'pads' ? 'pads' : 'arrangement');
+  if (mode(ui().view) !== mode(view)) engine.stop();
   ui().set({ view });
 }
 

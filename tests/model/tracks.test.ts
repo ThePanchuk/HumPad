@@ -29,12 +29,12 @@ describe('Spuren', () => {
     const p = structuredClone(createProject());
     const { trackId, clipId } = addInstrumentTrack(p, 'chip-square', 1);
     p.arrangement.push({ id: 'pl', clipId, start: 0, offset: 0, length: 1920 });
-    p.pads = [clipId, null];
+    p.pads = [{ clipId, mode: 'start' }];
     expect(removeTrack(p, trackId)).toBe(true);
     expect(p.tracks).toHaveLength(1);
     expect(p.clips[clipId]).toBeUndefined();
     expect(p.arrangement).toHaveLength(0);
-    expect(p.pads).toEqual([null, null]);
+    expect(p.pads).toEqual([]);
   });
 
   it('lässt die letzte Spur stehen', () => {

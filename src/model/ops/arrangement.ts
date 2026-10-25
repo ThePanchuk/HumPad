@@ -21,9 +21,9 @@ export function arrangementEnd(p: Project): Tick {
   return p.arrangement.reduce((m, pl) => Math.max(m, pl.start + pl.length), 0);
 }
 
-/** Wie oft ein Clip benutzt wird (Platzierungen + Pads). */
+/** Wie oft ein Clip in der Zeitleiste steht (Pads zeigen ohnehin jeden Clip). */
 export function clipUsage(p: Project, clipId: ClipId): number {
-  return p.arrangement.filter((pl) => pl.clipId === clipId).length + p.pads.filter((id) => id === clipId).length;
+  return p.arrangement.filter((pl) => pl.clipId === clipId).length;
 }
 
 /**
@@ -311,6 +311,6 @@ export function deleteClip(p: Project, clipId: ClipId): boolean {
   if (Object.values(p.clips).filter((c) => c.trackId === clip.trackId).length <= 1) return false;
   delete p.clips[clipId];
   p.arrangement = p.arrangement.filter((pl) => pl.clipId !== clipId);
-  p.pads = p.pads.map((id) => (id === clipId ? null : id));
+  p.pads = p.pads.filter((s) => s.clipId !== clipId);
   return true;
 }

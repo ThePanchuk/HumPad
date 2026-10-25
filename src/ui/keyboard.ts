@@ -1,4 +1,5 @@
 import * as arr from '../app/arrangeCommands';
+import * as pads from '../app/padCommands';
 import * as cmd from '../app/commands';
 import { uiStore } from '../app/singletons';
 import { dialogStore } from './common/dialog';
@@ -41,6 +42,10 @@ export function installKeyboard(): () => void {
     const k = e.key.toLowerCase();
     let handled = true;
 
+    if (uiStore.getState().view === 'pads' && !ctrl && handlePadKeys(e)) {
+      e.preventDefault();
+      return;
+    }
     if (uiStore.getState().view === 'timeline' && handleTimelineKeys(e, ctrl, k)) {
       e.preventDefault();
       return;
@@ -108,6 +113,20 @@ export function installKeyboard(): () => void {
   };
 }
 
+/** Pads: Ziffernreihe und Ziffernblock 1–9, 0; Bild auf/ab = Bank; Esc = alle stoppen. */
+function handlePadKeys(e: KeyboardEvent): boolean {
+  const m = /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+  if (m) {
+    if (!e.repeat) pads.togglePadKey(Number(m[1]));
+    return true;
+  }
+  if (e.key === 'PageDown') pads.setBank(uiStore.getState().padBank + 1);
+  else if (e.key === 'PageUp') pads.setBank(uiStore.getState().padBank - 1);
+  else if (e.key === 'Escape') pads.stopAllPads();
+  else return false;
+  return true;
+}
+
 /** Zeitleiste: Auswahl löschen, duplizieren, alles wählen. */
 function handleTimelineKeys(e: KeyboardEvent, ctrl: boolean, k: string): boolean {
   if (ctrl && k === 'a') arr.selectAllPlacements();
@@ -141,6 +160,9 @@ function handleLetter(k: string): boolean {
       return true;
     case 'x':
       cmd.setView('mixer');
+      return true;
+    case 'p':
+      cmd.setView('pads');
       return true;
     case 'l':
       cmd.toggleLoop();

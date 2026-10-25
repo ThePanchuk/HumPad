@@ -9,7 +9,35 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
-## Etappe 6 – Effekte und Mixer ✅ (wartet auf Feedback)
+## Etappe 7 – Loopstation ✅ (wartet auf Feedback)
+
+Umgesetzt:
+- Vierte Ansicht „Pads“ (Taste P). Gleiche Clips, gleiches Tempo; das Arrangement schweigt, ein globaler Takt läuft durch.
+- Jeder Clip liegt auf einem eigenen Pad (`model/ops/pads.ts`): gespeichert werden Reihenfolge und Startmodus,
+  neue Clips erscheinen automatisch auf dem nächsten freien Pad. Altes Dateiformat (Clip-IDs) wird beim Laden umgewandelt.
+- Pads unabhängig, beliebig viele gleichzeitig; jeder Clip wiederholt sich nach seiner eigenen Länge.
+- Start/Stopp quantisiert zum nächsten Taktanfang – ausgeführt im Scheduler an der Taktgrenze (Audio-Zeit),
+  die Anzeige wechselt zur Klangzeit. Wartende Pads blinken, erneutes Drücken nimmt den Wunsch zurück.
+- Startmodus je Pad mit zwei Buttons: „Von vorn“ (Clip-Anfang) oder „Synchron“ (als liefe er seit Takt 1).
+- Bedienung: Maus/Finger, Ziffernreihe und Ziffernblock 1–9, 0; Bänke à 10 Pads (Buttons, Bild auf/ab);
+  Esc = alle stoppen. Kürzel werden in Eingabefeldern ignoriert. Fortschrittsbalken je Pad, Taktanzeige.
+- Live einsummen: Länge 1/2/4/8 Takte oder frei (Stopp → endet am nächsten Takt), Mithören „Mit Pads“ oder
+  „Nur Metronom“ (Pads stumm), Start am nächsten Takt mit Countdown. Der neue Loop landet auf einem freien Pad
+  und läuft nahtlos weiter (als hätte er bei Aufnahmebeginn gestartet). Nutzt Klang/Quantisierung/Latenz aus dem Summen-Dialog.
+- Performance aufnehmen: beginnt am nächsten Takt, schreibt Pad-Starts/-Stopps mit; beim Beenden werden daraus
+  Platzierungen (mit passendem Versatz für „Synchron“) ans Ende der Zeitleiste gelegt.
+- Pure Logik in `src/loopstation/padLogic.ts` (quantisierte Wünsche, Positionen, Ereignisse, Performance → Platzierungen).
+
+Geprüft: 132 Unit-Tests grün (neu: Pad-Liste/Modi/Altformat, quantisierter Start/Stopp, Zurücknehmen, alle stoppen,
+„Von vorn“ vs. „Synchron“, eigene Schleifenlängen, Performance → Platzierungen). Im Browser: Klick startet sofort
+(Transport beginnt), Taste 3 startet an der nächsten Grenze synchron, Ziffernblock 1 stoppt an der Grenze,
+Performance landet mit richtigem Versatz in der Zeitleiste, Live-Loop (Oszillator als Mikrofon) mit Countdown,
+neuem Pad und nahtlosem Weiterlaufen, Handygröße.
+Beobachtung: Der künstliche Audioweg im Test hatte heute ≈ 84 ms statt gestern ≈ 10 ms Verzögerung – Pad-Loop und
+Summen-Dialog lieferten dabei exakt gleiche Werte (also kein Pad-Fehler); im echten Einsatz gleicht „Messen“ das aus.
+Im Handy-Artefakt ist das Mikrofon gesperrt, Live-Einsummen geht dort nicht (Hinweis erscheint).
+
+## Etappe 6 – Effekte und Mixer ✅
 
 Umgesetzt:
 - Dritte Ansicht „Mixer“ (Taste X). Zwischen Zeitleiste und Mixer läuft die Wiedergabe weiter; beide spielen das Arrangement.

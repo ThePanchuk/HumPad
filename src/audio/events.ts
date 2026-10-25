@@ -1,6 +1,7 @@
 import { ticksPerBar, ticksPerBeat } from '../model/time';
 import { arrangementEnd, arrangementEvents } from '../model/ops/arrangement';
 import { STEP_TICKS, swingOffset } from '../model/ops/steps';
+import { padEvents, type PadRuntime } from '../loopstation/padLogic';
 import type { Clip, ClipId, Project, Tick, TimeSignature, TrackId } from '../model/types';
 
 const SWING_MAX = STEP_TICKS / 2;
@@ -10,7 +11,16 @@ const SWING_MAX = STEP_TICKS / 2;
 // werden hier berechnet. Dieselbe Logik dient später Offline-Export und Pads.
 
 /** Mehrere Clips gleichzeitig ab Tick 0; jeder wiederholt sich nach seiner eigenen Länge. */
-export type PlayState = ClipsPlayState | ArrangementPlayState;
+export type PlayState = ClipsPlayState | ArrangementPlayState | PadsPlayState;
+
+/** Loopstation: globaler Takt läuft durch, aktive Pads spielen nach eigener Länge. */
+export type PadsPlayState = {
+  mode: 'pads';
+  runtime: PadRuntime;
+  /** Pads stumm (z. B. beim Einsummen mit „nur Metronom“). */
+  mutePads?: boolean;
+  forceClick?: boolean;
+};
 
 /** Zeitleiste: Song ab `start`, optional in einer Schleife [loop.start, loop.end). */
 export type ArrangementPlayState = {
@@ -88,6 +98,7 @@ export function metronomeEvents(timeSig: TimeSignature, from: Tick, to: Tick): C
 
 /** Ende der Wiedergabe (globaler Tick) oder null bei Endlosschleife: Länge des längsten Clips. */
 export function playbackEnd(project: Project, state: PlayState): Tick | null {
+  if (state.mode === 'pads') return null;
   if (state.mode === 'arrangement') {
     return state.loop ? null : Math.max(0, arrangementEnd(project) - state.start);
   }
@@ -170,6 +181,11 @@ export function collectEvents(
   metronome: boolean,
 ): ScheduledEvent[] {
   if (state.mode === 'arrangement') return arrangementCollect(project, state, from, to, metronome);
+  if (state.mode === 'pads') {
+    const events: ScheduledEvent[] = state.mutePads ? [] : padEvents(project, state.runtime, from, to);
+    if (metronome || state.forceClick) events.push(...metronomeEvents(project.timeSig, from, to));
+    return events.sort((a, b) => a.tick - b.tick);
+  }
   const events: ScheduledEvent[] = [];
   const end = playbackEnd(project, state);
   const until = end === null ? to : Math.min(to, end);

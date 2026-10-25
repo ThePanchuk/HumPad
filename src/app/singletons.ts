@@ -1,6 +1,6 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
-import { AudioEngine } from '../audio/engine';
+import { AudioEngine, type PadSnapshot } from '../audio/engine';
 import { createDemoProject } from '../model/demo';
 import type { Project } from '../model/types';
 import { createProjectStore } from '../state/projectStore';
@@ -64,6 +64,17 @@ export function useHistory() {
 // Kleiner Store, der den Wiedergabezustand der Engine für React spiegelt.
 const playingStore = createStore<{ playing: boolean }>()(() => ({ playing: false }));
 engine.subscribe(() => playingStore.setState({ playing: engine.isPlaying }));
+
+// Pad-Zustand der Engine (laufend/wartend, Performance-Aufnahme) für die Pad-Ansicht.
+const padStore = createStore<{ pads: PadSnapshot; perf: boolean }>()(() => ({
+  pads: { active: [], pending: [] },
+  perf: false,
+}));
+engine.subscribe(() => padStore.setState({ pads: engine.pads(), perf: engine.performanceRunning }));
+
+export function usePads(): { pads: PadSnapshot; perf: boolean } {
+  return useStore(padStore);
+}
 
 export function useIsPlaying(): boolean {
   return useStore(playingStore, (s) => s.playing);

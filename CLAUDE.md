@@ -52,6 +52,9 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
 - Mixer/Effekte: `model/effects.ts` (Effekt-Beschreibungen als Daten), `model/ops/mixer.ts` (Lautstärke, Pan,
   Effektkette, Automation, Fades), `audio/effects/builders.ts` (Tone-Bausteine), `ui/mixer/MixerView.tsx`,
   `app/mixerCommands.ts`. Automation wirkt über den Fenster-Rückruf des Schedulers (`engine.automate`).
+- Loopstation: `loopstation/padLogic.ts` (rein: Wünsche, Taktgrenzen, Positionen, Performance), `model/ops/pads.ts`
+  (Pad-Liste), Engine-Modus `pads` (Taktgrenzen im Fenster-Rückruf `automate`), `app/padCommands.ts`
+  (Pads, Bänke, Live-Loop, Performance), `ui/pads/PadView.tsx`.
 - `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
   (alle Aktionen für UI, Tastatur, Test-Harness).
 - `src/ui/` – React-Komponenten; Step-Sequencer (`stepseq/`) ist DOM-basiert, Schritte = Sicht auf die

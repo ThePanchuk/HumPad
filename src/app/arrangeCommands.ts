@@ -36,7 +36,7 @@ export function setArrStart(tick: Tick): void {
 }
 
 function restartIfPlaying(): void {
-  if (engine.isPlaying && ui().view !== 'clip') {
+  if (engine.isPlaying && (ui().view === 'timeline' || ui().view === 'mixer')) {
     const p = ps().project;
     void engine.play({
       mode: 'arrangement',

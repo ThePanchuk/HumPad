@@ -90,6 +90,14 @@ export interface Placement {
 
 export type TimeSignature = [number, number];
 
+/** Startmodus eines Pads: „Von vorn“ oder „Synchron“ (als liefe der Clip seit Takt 1). */
+export type PadMode = 'start' | 'sync';
+
+export interface PadSlot {
+  clipId: ClipId;
+  mode: PadMode;
+}
+
 export interface Project {
   version: 1;
   name: string;
@@ -99,7 +107,8 @@ export interface Project {
   tracks: Track[];
   clips: Record<ClipId, Clip>;
   arrangement: Placement[];
-  pads: (ClipId | null)[];
+  /** Gespeicherte Reihenfolge und Startmodi der Pads; fehlende Clips werden angehängt (siehe ops/pads.ts). */
+  pads: PadSlot[];
   loop: { enabled: boolean; start: Tick; end: Tick };
   master: { volumeDb: number };
 }

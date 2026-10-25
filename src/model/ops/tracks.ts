@@ -48,7 +48,7 @@ export function removeTrack(p: Project, trackId: TrackId): boolean {
   const gone = new Set(Object.values(p.clips).filter((c) => c.trackId === trackId).map((c) => c.id));
   for (const id of gone) delete p.clips[id];
   p.arrangement = p.arrangement.filter((pl) => !gone.has(pl.clipId));
-  p.pads = p.pads.map((id) => (id && gone.has(id) ? null : id));
+  p.pads = p.pads.filter((s) => !gone.has(s.clipId));
   return true;
 }
 
