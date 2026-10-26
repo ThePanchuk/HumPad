@@ -79,6 +79,14 @@ export function PadView() {
   );
 }
 
+/** Taktgrenzen im Fortschrittsbalken; bei langen Clips nur jeden 4. Takt, damit es lesbar bleibt. */
+function barMarks(bars: number): number[] {
+  const step = bars > 16 ? 4 : 1;
+  const marks: number[] = [];
+  for (let k = step; k < bars; k += step) marks.push(k);
+  return marks;
+}
+
 function Pad({
   slot,
   index,
@@ -127,6 +135,9 @@ function Pad({
       </div>
       <div className="pad-progress" aria-hidden="true">
         <span ref={progressRef} />
+        {barMarks(bars).map((k) => (
+          <i key={k} style={{ left: `${(k / bars) * 100}%` }} />
+        ))}
       </div>
       <div className="seg pad-modes" role="group" aria-label="Start mode" onPointerDown={(e) => e.stopPropagation()}>
         <button className={`btn ${slot.mode === 'start' ? 'on' : ''}`} aria-pressed={slot.mode === 'start'} onClick={setMode('start')} title="Starts at the beginning of the clip">

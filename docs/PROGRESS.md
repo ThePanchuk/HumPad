@@ -9,6 +9,11 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Pads: Taktmarkierungen im Fortschrittsbalken (26.10.2026)
+
+Der Fortschrittsbalken jedes Pads ist in Takte geteilt (schmale Lücken in Pad-Farbe, `--pad-bg`), sichtbar auf
+Füllung und Hintergrund; ab 17 Takten nur jeder 4. Takt. Balken 6 px hoch. Im Browser geprüft (1, 2, 4, 8, 32 Takte).
+
 ## Fehler: Noten verschluckt bei vielen gleichzeitigen Tönen (26.10.2026)
 
 Ursache: `Tone.PolySynth` hat höchstens 32 Stimmen und hält jede Stimme bis Notenende + Release belegt;

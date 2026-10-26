@@ -1381,7 +1381,8 @@ input[type='range'].pan {
   gap: 4px;
   padding: 10px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--track) 12%, var(--panel));
+  --pad-bg: color-mix(in srgb, var(--track) 12%, var(--panel));
+  background: var(--pad-bg);
   border: 2px solid color-mix(in srgb, var(--track) 35%, var(--line));
   cursor: pointer;
   user-select: none;
@@ -1395,7 +1396,8 @@ input[type='range'].pan {
 }
 
 .pad.on {
-  background: color-mix(in srgb, var(--track) 55%, var(--panel));
+  --pad-bg: color-mix(in srgb, var(--track) 55%, var(--panel));
+  background: var(--pad-bg);
   border-color: var(--track);
   box-shadow: 0 0 18px color-mix(in srgb, var(--track) 45%, transparent);
 }
@@ -1468,11 +1470,22 @@ input[type='range'].pan {
 }
 
 .pad-progress {
+  position: relative;
   margin-top: auto;
-  height: 4px;
+  height: 6px;
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.35);
   overflow: hidden;
+}
+
+/* Taktgrenzen: schmale Lücken in Hintergrundfarbe des Pads, sichtbar auf Spur und Füllung */
+.pad-progress i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--pad-bg);
 }
 
 .pad-progress span {
