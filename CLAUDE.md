@@ -35,7 +35,7 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
   `scheduler.ts` plant alle 1/16 das nächste Fenster; `events.ts` ist die reine Ereignislogik
   (Transport läuft linear ohne Tone-Loop, Wiederholungen berechnet `events.ts`).
   `instruments/registry.ts` = Kategorien + Preset-Liste, `presets.ts` = Klangdefinitionen,
-  `voices.ts` = Hüllen (`synthVoice`, `lfsrNoiseVoice`). Neues Preset = Eintrag in `presets.ts`
+  `voices.ts` = Hüllen (`synthVoice`, `lfsrNoiseVoice`) und `VoicePool` (polyfon mit Voice Stealing – statt `Tone.PolySynth`, das Noten verwirft). Neues Preset = Eintrag in `presets.ts`
   (Pegel auf ca. −22 dB RMS der Vorhör-Phrase angleichen). Wiedergabe: `PlayState` = Liste von
   Clips, die ab Tick 0 laufen und sich je nach eigener Länge wiederholen.
   Drums: `drums/kits.ts` beschreibt Kits als Daten (PieceSpec je Stimme), `drums/pieces.ts` baut sie;

@@ -9,6 +9,18 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Fehler: Noten verschluckt bei vielen gleichzeitigen Tönen (26.10.2026)
+
+Ursache: `Tone.PolySynth` hat höchstens 32 Stimmen und hält jede Stimme bis Notenende + Release belegt;
+darüber verwirft es neue Noten stillschweigend („Max polyphony exceeded. Note dropped.“). Bei vollen Akkorden
+oder langen Noten (z. B. Piano) fehlten ganze Anschläge.
+Lösung: eigener Stimmen-Pool `VoicePool` in `audio/instruments/voices.ts` für alle polyfonen Presets –
+teilt beim Planen zu, übernimmt notfalls die älteste klingende Stimme (Voice Stealing), gibt lange ruhende
+Stimmen frei und nimmt beim Stopp schon geplante Einsätze zurück.
+Geprüft: Offline-Rendering 32 × 10-Ton-Akkord (Achtel, je 2 s lang) – vorher fielen 8 Anschläge auf −22…−36 dB ab,
+jetzt alle bei −6…−9 dB; über den Export-Weg ebenfalls vollständig. Tests, Typprüfung, Build grün.
+Offen: Sehr dichte Akkorde übersteuern den Master leicht (Limiter-Einschwingzeit, Spitzen bis ≈ +1 dB).
+
 ## Oberfläche auf Englisch (26.10.2026)
 
 Alle sichtbaren Texte übersetzt: Beschriftungen, Tooltips, aria-Labels, Hinweise in der Statuszeile,

@@ -1,5 +1,5 @@
 import * as Tone from 'tone';
-import { lfsrNoiseVoice, synthVoice } from './voices';
+import { lfsrNoiseVoice, synthVoice, VoicePool } from './voices';
 import type { InstrumentPreset } from './registry';
 
 // Alle Klangfarben – rein synthetisch aus Tone.js-Bausteinen, keine Samples.
@@ -11,7 +11,7 @@ const CHORD = [[60, 64, 67], [65, 69, 72]];
 function pulse(width: number) {
   return () =>
     synthVoice(
-      new Tone.PolySynth(Tone.Synth, {
+      new VoicePool(Tone.Synth, {
         oscillator: { type: 'pulse', width },
         envelope: { attack: 0.001, decay: 0.08, sustain: 0.65, release: 0.04 },
         volume: -15,
@@ -52,7 +52,7 @@ export const CHIP: InstrumentPreset[] = [
     previewNotes: BASS.map(([p]) => [p + 12]),
     create: () =>
       synthVoice(
-        new Tone.PolySynth(Tone.Synth, {
+        new VoicePool(Tone.Synth, {
           oscillator: { type: 'triangle' },
           envelope: { attack: 0.002, decay: 0.05, sustain: 0.9, release: 0.03 },
           volume: -13,
@@ -83,7 +83,7 @@ export const ELECTRO: InstrumentPreset[] = [
     previewNotes: ARP,
     create: () =>
       synthVoice(
-        new Tone.PolySynth(Tone.Synth, {
+        new VoicePool(Tone.Synth, {
           oscillator: { type: 'fattriangle', count: 2, spread: 12 },
           envelope: { attack: 0.005, decay: 0.25, sustain: 0.45, release: 0.35 },
           volume: -5,
@@ -99,7 +99,7 @@ export const ELECTRO: InstrumentPreset[] = [
     previewNotes: ARP,
     create: () =>
       synthVoice(
-        new Tone.PolySynth(Tone.MonoSynth, {
+        new VoicePool(Tone.MonoSynth, {
           oscillator: { type: 'fatsawtooth', count: 3, spread: 22 },
           filter: { type: 'lowpass', Q: 2, rolloff: -24 },
           envelope: { attack: 0.004, decay: 0.2, sustain: 0.75, release: 0.25 },
@@ -116,7 +116,7 @@ export const ELECTRO: InstrumentPreset[] = [
     previewNotes: ARP,
     create: () =>
       synthVoice(
-        new Tone.PolySynth(Tone.FMSynth, {
+        new VoicePool(Tone.FMSynth, {
           harmonicity: 3.01,
           modulationIndex: 12,
           oscillator: { type: 'sine' },
@@ -153,7 +153,7 @@ export const ELECTRO: InstrumentPreset[] = [
     previewNotes: CHORD,
     create: () =>
       synthVoice(
-        new Tone.PolySynth(Tone.Synth, {
+        new VoicePool(Tone.Synth, {
           oscillator: { type: 'fatsawtooth', count: 3, spread: 38 },
           envelope: { attack: 0.55, decay: 0.5, sustain: 0.8, release: 1.6 },
           volume: -14,
@@ -175,7 +175,7 @@ export const CLASSIC: InstrumentPreset[] = [
     previewNotes: ARP,
     create: () =>
       synthVoice(
-        new Tone.PolySynth(Tone.FMSynth, {
+        new VoicePool(Tone.FMSynth, {
           harmonicity: 1,
           modulationIndex: 2.2,
           oscillator: { type: 'custom', partials: [1, 0.35, 0.15, 0.06] },
@@ -195,7 +195,7 @@ export const CLASSIC: InstrumentPreset[] = [
     previewNotes: CHORD,
     create: () =>
       synthVoice(
-        new Tone.PolySynth(Tone.Synth, {
+        new VoicePool(Tone.Synth, {
           oscillator: { type: 'fatsawtooth', count: 4, spread: 16 },
           envelope: { attack: 0.32, decay: 0.3, sustain: 0.85, release: 0.8 },
           volume: -16,
@@ -221,7 +221,7 @@ export const CLASSIC: InstrumentPreset[] = [
         envelope: { attack: 0.04, decay: 0.12, sustain: 0.18, release: 0.15 },
         volume: -34,
       });
-      const tone = new Tone.PolySynth(Tone.Synth, {
+      const tone = new VoicePool(Tone.Synth, {
         oscillator: { type: 'custom', partials: [1, 0.18, 0.06, 0.02] },
         envelope: { attack: 0.07, decay: 0.1, sustain: 0.9, release: 0.18 },
         volume: -14,

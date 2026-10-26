@@ -27,9 +27,100 @@ function chainTo(source: { connect(node: Tone.InputNode): unknown }, chain: Tone
   prev.connect(output);
 }
 
-/** Polyfon (PolySynth) oder monofon (MonoSynth, z. B. Bass mit Glide). */
+type PooledSynth = Tone.Synth | Tone.MonoSynth | Tone.FMSynth;
+
+interface Slot<V> {
+  v: V;
+  /** Beginn der zuletzt zugeteilten Note (Kontextzeit). */
+  start: number;
+  /** Bis hierhin klingt die Stimme (Ende + Release). */
+  until: number;
+}
+
+/**
+ * Polyfoner Stimmen-Pool als Ersatz für Tone.PolySynth. PolySynth verteilt Stimmen erst
+ * kurz vor dem Einsatz und verwirft neue Noten, sobald alle Stimmen belegt sind
+ * („Max polyphony exceeded. Note dropped.“) – bei vollen Akkorden oder langen Noten
+ * fehlten dann ganze Anschläge. Der Pool teilt sofort beim Planen zu und übernimmt
+ * notfalls die älteste klingende Stimme (Voice Stealing), statt die neue Note zu verwerfen.
+ */
+export class VoicePool {
+  readonly output = new Tone.Gain(1);
+  private slots: Slot<PooledSynth>[] = [];
+
+  constructor(Ctor: typeof Tone.Synth, options: ConstructorParameters<typeof Tone.Synth>[0], max?: number);
+  constructor(Ctor: typeof Tone.MonoSynth, options: ConstructorParameters<typeof Tone.MonoSynth>[0], max?: number);
+  constructor(Ctor: typeof Tone.FMSynth, options: ConstructorParameters<typeof Tone.FMSynth>[0], max?: number);
+  constructor(
+    private Ctor: new (options: never) => PooledSynth,
+    private options: unknown,
+    private max = 32,
+  ) {}
+
+  connect(node: Tone.InputNode): this {
+    this.output.connect(node);
+    return this;
+  }
+
+  triggerAttackRelease(freq: number, duration: number, time: number, velocity = 1): void {
+    const slot = this.allocate(time);
+    if (!slot) return;
+    slot.v.triggerAttackRelease(freq, duration, time, velocity);
+    slot.start = time;
+    slot.until = time + duration + Tone.Time(slot.v.envelope.release).toSeconds() + 0.02;
+  }
+
+  private allocate(time: number): Slot<PooledSynth> | null {
+    const free = this.slots.find((s) => s.until <= time);
+    if (free) {
+      this.collect(time, free);
+      return free;
+    }
+    if (this.slots.length < this.max) {
+      const v = new this.Ctor(this.options as never);
+      v.connect(this.output);
+      const slot = { v, start: time, until: time };
+      this.slots.push(slot);
+      return slot;
+    }
+    // Älteste Note übernehmen (nur Stimmen, deren letzte Note nicht nach `time` beginnt)
+    let oldest: Slot<PooledSynth> | null = null;
+    for (const s of this.slots) if (s.start <= time && (!oldest || s.start < oldest.start)) oldest = s;
+    return oldest;
+  }
+
+  /** Lange unbenutzte Stimmen freigeben (wie PolySynth), damit ruhende Synths keine Rechenzeit kosten. */
+  private collect(time: number, keep: Slot<PooledSynth>): void {
+    const idle = this.slots.findIndex((s) => s !== keep && s.until < time - 10);
+    if (idle >= 0 && this.slots.length > 4) this.slots.splice(idle, 1)[0].v.dispose();
+  }
+
+  releaseAll(time = Tone.now()): void {
+    for (const s of this.slots) {
+      if (s.until <= time) continue;
+      if (s.start > time) {
+        // Schon geplanten Einsatz zurücknehmen, sonst erklingt er nach dem Stopp noch
+        for (const key of ['envelope', 'modulationEnvelope', 'filterEnvelope'] as const) {
+          const env = (s.v as unknown as Record<string, Tone.Envelope | undefined>)[key];
+          env?.cancel(time);
+        }
+      }
+      s.v.triggerRelease(time);
+      s.start = Math.min(s.start, time);
+      s.until = time + Tone.Time(s.v.envelope.release).toSeconds() + 0.02;
+    }
+  }
+
+  dispose(): void {
+    for (const s of this.slots) s.v.dispose();
+    this.slots = [];
+    this.output.dispose();
+  }
+}
+
+/** Polyfon (VoicePool) oder monofon (MonoSynth, z. B. Bass mit Glide). */
 export function synthVoice(
-  synth: Tone.PolySynth | Triggerable,
+  synth: VoicePool | Triggerable,
   chain: Tone.ToneAudioNode[] = [],
   extra: { onPlay?: (durationSec: number, time: number, velocity: number) => void; dispose?: () => void } = {},
 ): Voice {
@@ -42,7 +133,7 @@ export function synthVoice(
       extra.onPlay?.(durationSec, time, velocity);
     },
     releaseAll(time) {
-      if (synth instanceof Tone.PolySynth) synth.releaseAll(time);
+      if (synth instanceof VoicePool) synth.releaseAll(time);
       else if ('triggerRelease' in synth) (synth as unknown as Tone.MonoSynth).triggerRelease(time);
     },
     dispose() {
