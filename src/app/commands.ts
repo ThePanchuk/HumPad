@@ -10,7 +10,7 @@ import { addDrumTrack, addInstrumentTrack, removeTrack, renameTrack, setTrackPre
 import type { Clip, Key, Note, TimeSignature, TrackId } from '../model/types';
 import type { PlayState } from '../audio/events';
 import { forgetFileHandle, openProjectFile, saveProjectFile } from '../persistence/fileio';
-import { saveFollow, type View } from '../state/uiStore';
+import { FOLLOW_KEY, PREVIEW_KEY, saveFlag, type View } from '../state/uiStore';
 import { askConfirm, showMessage } from '../ui/common/dialog';
 import { engine, projectStore, uiStore } from './singletons';
 
@@ -123,8 +123,16 @@ export function toggleMetronome(): void {
 export function toggleFollow(): void {
   const on = !ui().followPlayhead;
   ui().set({ followPlayhead: on });
-  saveFollow(on);
+  saveFlag(FOLLOW_KEY, on);
   status(on ? 'Follow on: the view follows the playhead' : 'Follow off: the view stays put');
+}
+
+export function togglePreview(): void {
+  const on = !ui().previewSounds;
+  ui().set({ previewSounds: on });
+  saveFlag(PREVIEW_KEY, on);
+  if (!on) engine.stopPreviews();
+  status(on ? 'Preview on: notes and sounds play when you place, move or choose them' : 'Preview off: only playback makes sound');
 }
 
 export function setBpm(bpm: number): void {

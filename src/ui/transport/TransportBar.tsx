@@ -28,6 +28,7 @@ export function TransportBar() {
   const sidebarOpen = useUi((s) => s.sidebarOpen);
   const view = useUi((s) => s.view);
   const follow = useUi((s) => s.followPlayhead);
+  const previewOn = useUi((s) => s.previewSounds);
   const posRef = useRef<HTMLSpanElement>(null);
 
   // Positionsanzeige direkt per rAF, ohne React-Renders.
@@ -126,6 +127,14 @@ export function TransportBar() {
         title="Follow on/off (F): during playback the view scrolls automatically to the playhead"
       >
         <Icon name="follow" /> <span className="lbl">Follow</span>
+      </button>
+      <button
+        className={`btn toggle ${previewOn ? 'on' : ''}`}
+        onClick={cmd.togglePreview}
+        aria-pressed={previewOn}
+        title="Preview on/off (H): play notes when placing or moving them, on the keyboard and when choosing a sound · Off: only playback makes sound"
+      >
+        <Icon name="speaker" /> <span className="lbl">Preview</span>
       </button>
       <button
         className={`btn toggle ${playAll ? 'on' : ''}`}

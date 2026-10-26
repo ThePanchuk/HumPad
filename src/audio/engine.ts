@@ -54,6 +54,8 @@ export interface Levels {
 
 export interface EngineOptions {
   metronome(): boolean;
+  /** Vorhören erlaubt? Aus: preview()/previewPreset() bleiben stumm, nur die Wiedergabe klingt. */
+  previews(): boolean;
 }
 
 export class AudioEngine {
@@ -433,12 +435,14 @@ export class AudioEngine {
 
   /** Vorhören eines Tons (Klaviatur, neu gezeichnete Note). */
   async preview(trackId: TrackId, pitch: number, velocity = 0.8, durationSec = 0.35): Promise<void> {
+    if (!this.opts.previews()) return;
     await this.ensureStarted();
     this.channels.get(trackId)?.voice.play(pitch, durationSec, Tone.now(), velocity);
   }
 
   /** Spielt die Vorhör-Phrase eines Presets, ohne eine Spur zu verändern. */
   async previewPreset(presetId: string): Promise<void> {
+    if (!this.opts.previews()) return;
     await this.ensureStarted();
     for (const [id, p] of this.presetPreviews) {
       if (id !== presetId) {
@@ -470,6 +474,17 @@ export class AudioEngine {
       e.voice.dispose();
       this.presetPreviews.delete(presetId);
     }, total * 1000);
+  }
+
+  /** Laufende Klang-Vorschauen sofort beenden (z. B. wenn das Vorhören ausgeschaltet wird). */
+  stopPreviews(): void {
+    for (const p of this.presetPreviews.values()) {
+      clearTimeout(p.timer);
+      p.voice.releaseAll();
+      const voice = p.voice;
+      window.setTimeout(() => voice.dispose(), 1000); // Release ausklingen lassen
+    }
+    this.presetPreviews.clear();
   }
 
   subscribe(fn: () => void): () => void {

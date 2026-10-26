@@ -5,6 +5,7 @@ const PATHS = {
   stop: 'M6 6h12v12H6z',
   loop: 'M4 12a6 6 0 0 1 6-6h8m-3-3 3 3-3 3M20 12a6 6 0 0 1-6 6H6m3 3-3-3 3-3',
   metronome: 'M9 3h6l4 18H5zM12 15l5-9M7.5 15h9',
+  speaker: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
   undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
   pencil: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',

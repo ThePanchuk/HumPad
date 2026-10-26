@@ -11,7 +11,10 @@ import { createUiStore, type UiState } from '../state/uiStore';
 // Die Handy-Testversion (Artefakt) startet mit einem Beispiel, sonst leeres Projekt.
 export const projectStore = createProjectStore(import.meta.env.MODE === 'artifact' ? createDemoProject() : undefined);
 export const uiStore = createUiStore();
-export const engine = new AudioEngine(projectStore, { metronome: () => uiStore.getState().metronome });
+export const engine = new AudioEngine(projectStore, {
+  metronome: () => uiStore.getState().metronome,
+  previews: () => uiStore.getState().previewSounds,
+});
 
 /** Hält aktive Spur/Clip gültig, z. B. nach Laden oder Undo. */
 function ensureActive(project: Project): void {

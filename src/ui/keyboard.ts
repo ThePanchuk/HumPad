@@ -182,6 +182,9 @@ function handleLetter(k: string): boolean {
     case 'f':
       cmd.toggleFollow();
       return true;
+    case 'h':
+      cmd.togglePreview();
+      return true;
     case '+':
       ui.set({ zoomX: Math.min(960, ui.zoomX * 1.25) });
       return true;

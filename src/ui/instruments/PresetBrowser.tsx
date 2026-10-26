@@ -15,6 +15,7 @@ export function PresetBrowser() {
   const activeTrackId = useUi((s) => s.activeTrackId);
   const track = useProject((p) => p.tracks.find((t) => t.id === activeTrackId));
   const currentId = track?.instrument.presetId ?? '';
+  const previewOn = useUi((s) => s.previewSounds);
   const [category, setCategory] = useState<InstrumentCategory>(getPreset(currentId).category);
 
   // Beim Spurwechsel die Kategorie des aktuellen Klangs zeigen.
@@ -58,23 +59,25 @@ export function PresetBrowser() {
                 if (!selected) cmd.chooseTrackPreset(track.id, p.id);
                 cmd.previewPreset(p.id);
               }}
-              title="Click: choose for this track and listen"
+              title={previewOn ? 'Click: choose for this track and listen' : 'Click: choose for this track'}
             >
               <div className="preset-text">
                 <span className="preset-name">{p.name}</span>
                 <span className="preset-desc">{p.description}</span>
               </div>
-              <button
-                className="btn icon small listen"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  cmd.previewPreset(p.id);
-                }}
-                title="Preview only"
-                aria-label={`Preview ${p.name}`}
-              >
-                <Icon name="play" size={14} />
-              </button>
+              {previewOn && (
+                <button
+                  className="btn icon small listen"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    cmd.previewPreset(p.id);
+                  }}
+                  title="Preview only"
+                  aria-label={`Preview ${p.name}`}
+                >
+                  <Icon name="play" size={14} />
+                </button>
+              )}
             </li>
           );
         })}

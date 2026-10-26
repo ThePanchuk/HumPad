@@ -9,6 +9,14 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Schalter „Preview“ (Vorhören an/aus) (26.10.2026)
+
+Neuer Umschalter in der Transportleiste (Taste H, pro Browser gemerkt wie „Follow“, Standard an). Aus: kein Ton beim
+Setzen/Verschieben/Transponieren von Noten, auf der Klaviatur, im Step-Sequencer und bei der Klangwahl; laufende
+Klang-Vorschauen enden sofort, die ▶-Vorhörknöpfe im Klang-Browser sind ausgeblendet. Die Wiedergabe klingt normal.
+Umsetzung zentral in `engine.preview()`/`previewPreset()` über `EngineOptions.previews()` (uiStore `previewSounds`).
+Im Browser geprüft: an → Vorschau klingt; aus → 0 Vorschau-Aufrufe, Wiedergabe spielt weiter; Taste H schaltet.
+
 ## Pads: Taktmarkierungen im Fortschrittsbalken (26.10.2026)
 
 Der Fortschrittsbalken jedes Pads ist in Takte geteilt (schmale Lücken in Pad-Farbe, `--pad-bg`), sichtbar auf

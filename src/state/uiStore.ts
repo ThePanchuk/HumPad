@@ -24,6 +24,8 @@ export interface UiState {
   metronome: boolean;
   /** Ansicht scrollt beim Abspielen automatisch mit dem Abspielkopf mit. */
   followPlayhead: boolean;
+  /** Vorhören beim Setzen/Verschieben von Noten, auf der Klaviatur und bei der Klangwahl. Aus: nur die Wiedergabe klingt. */
+  previewSounds: boolean;
   /** Beim Abspielen alle Spuren hören statt nur der aktiven. */
   playAll: boolean;
   /** Pixel pro Viertelnote. */
@@ -61,20 +63,21 @@ export type UiStore = StoreApi<UiState>;
 /** Finger statt Maus: größere Zeilen und Noten zum besseren Treffen. */
 const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-const FOLLOW_KEY = 'humpad.followPlayhead';
+export const FOLLOW_KEY = 'humpad.followPlayhead';
+export const PREVIEW_KEY = 'humpad.previewSounds';
 
-/** „Mitlaufen“ wird pro Browser gemerkt (Standard: an). */
-function loadFollow(): boolean {
+/** Schalter wie „Mitlaufen“ und „Vorhören“ werden pro Browser gemerkt (Standard: an). */
+function loadFlag(key: string): boolean {
   try {
-    return localStorage.getItem(FOLLOW_KEY) !== 'off';
+    return localStorage.getItem(key) !== 'off';
   } catch {
     return true;
   }
 }
 
-export function saveFollow(on: boolean): void {
+export function saveFlag(key: string, on: boolean): void {
   try {
-    localStorage.setItem(FOLLOW_KEY, on ? 'on' : 'off');
+    localStorage.setItem(key, on ? 'on' : 'off');
   } catch {
     // ohne Speicher gilt die Einstellung nur bis zum Neuladen
   }
@@ -93,7 +96,8 @@ export function createUiStore(): UiStore {
     showScale: true,
     showPitchCurve: true,
     metronome: false,
-    followPlayhead: loadFollow(),
+    followPlayhead: loadFlag(FOLLOW_KEY),
+    previewSounds: loadFlag(PREVIEW_KEY),
     playAll: true,
     zoomX: coarse ? 140 : 96,
     zoomY: coarse ? 24 : 16,
