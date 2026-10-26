@@ -105,7 +105,7 @@ export function stop(): void {
 }
 
 export function toggleLoop(): void {
-  ps().dispatch('Loop umschalten', (p) => {
+  ps().dispatch('Toggle loop', (p) => {
     p.loop.enabled = !p.loop.enabled;
   });
   refreshPlayState();
@@ -124,13 +124,13 @@ export function toggleFollow(): void {
   const on = !ui().followPlayhead;
   ui().set({ followPlayhead: on });
   saveFollow(on);
-  status(on ? 'Mitlaufen an: Die Ansicht folgt dem Abspielkopf' : 'Mitlaufen aus: Die Ansicht bleibt stehen');
+  status(on ? 'Follow on: the view follows the playhead' : 'Follow off: the view stays put');
 }
 
 export function setBpm(bpm: number): void {
   const v = clampBpm(bpm);
   ps().dispatch(
-    'Tempo ändern',
+    'Change tempo',
     (p) => {
       p.bpm = v;
     },
@@ -139,11 +139,11 @@ export function setBpm(bpm: number): void {
 }
 
 export function setTimeSig(ts: TimeSignature): void {
-  ps().dispatch('Taktart ändern', (p) => setTimeSignature(p, ts));
+  ps().dispatch('Change time signature', (p) => setTimeSignature(p, ts));
 }
 
 export function setKey(key: Key): void {
-  ps().dispatch('Tonart ändern', (p) => {
+  ps().dispatch('Change key', (p) => {
     p.key = key;
   });
 }
@@ -151,12 +151,12 @@ export function setKey(key: Key): void {
 export function setActiveClipBars(bars: number): void {
   const clip = activeClip();
   if (!clip) return;
-  ps().dispatch('Clip-Länge ändern', (p) => setClipBars(p, clip.id, bars));
+  ps().dispatch('Change clip length', (p) => setClipBars(p, clip.id, bars));
 }
 
 export function renameProject(name: string): void {
   ps().dispatch(
-    'Projekt umbenennen',
+    'Rename project',
     (p) => {
       p.name = name;
     },
@@ -198,7 +198,7 @@ export function setView(view: View): void {
 export function addTrack(presetId = 'classic-piano'): void {
   const bars = activeClip() ? Math.round(activeClip()!.length / ticksPerBar(ps().project.timeSig)) : 4;
   const created = { trackId: '' };
-  ps().dispatch('Spur hinzufügen', (p) => {
+  ps().dispatch('Add track', (p) => {
     created.trackId = addInstrumentTrack(p, presetId, bars).trackId;
   });
   if (created.trackId) selectTrack(created.trackId);
@@ -207,7 +207,7 @@ export function addTrack(presetId = 'classic-piano'): void {
 export function addDrums(kitId = 'kit-808'): void {
   const bars = activeClip() ? Math.round(activeClip()!.length / ticksPerBar(ps().project.timeSig)) : 2;
   const created = { trackId: '' };
-  ps().dispatch('Drum-Spur hinzufügen', (p) => {
+  ps().dispatch('Add drum track', (p) => {
     created.trackId = addDrumTrack(p, kitId, bars).trackId;
   });
   if (created.trackId) selectTrack(created.trackId);
@@ -218,19 +218,19 @@ export function applyDrumPattern(patternId: string): void {
   const clip = activeClip();
   const pattern = getPattern(patternId);
   if (!clip || clip.kind !== 'drums' || !pattern) return;
-  ps().dispatch('Beat-Vorlage einfügen', (p) => {
+  ps().dispatch('Insert beat pattern', (p) => {
     const c = p.clips[clip.id];
     c.notes = patternNotes(pattern, c.length, p.timeSig);
     c.swing = pattern.swing;
   });
-  status(`Vorlage „${pattern.name}“ eingefügt – Strg+Z macht es rückgängig`);
+  status(`Pattern “${pattern.name}” inserted – Ctrl+Z undoes it`);
 }
 
 export function setSwing(swing: number): void {
   const clip = activeClip();
   if (!clip) return;
   ps().dispatch(
-    'Swing ändern',
+    'Change swing',
     (p) => {
       p.clips[clip.id].swing = Math.min(1, Math.max(0, swing));
     },
@@ -241,9 +241,9 @@ export function setSwing(swing: number): void {
 export function clearActiveClip(): void {
   const clip = activeClip();
   if (!clip || clip.notes.length === 0) return;
-  editNotes('Clip leeren', () => []);
+  editNotes('Clear clip', () => []);
   clearSelection();
-  status('Clip geleert – Strg+Z holt die Noten zurück');
+  status('Clip cleared – Ctrl+Z brings the notes back');
 }
 
 export async function deleteTrack(trackId: TrackId): Promise<void> {
@@ -251,22 +251,22 @@ export async function deleteTrack(trackId: TrackId): Promise<void> {
   const track = p.tracks.find((t) => t.id === trackId);
   if (!track || p.tracks.length <= 1) return;
   const hasNotes = Object.values(p.clips).some((c) => c.trackId === trackId && c.notes.length > 0);
-  if (hasNotes && !(await askConfirm(`Spur „${track.name}“ mit allen Noten löschen?`, 'Löschen', { danger: true }))) {
+  if (hasNotes && !(await askConfirm(`Delete track “${track.name}” with all its notes?`, 'Delete', { danger: true }))) {
     return;
   }
-  ps().dispatch('Spur löschen', (d) => {
+  ps().dispatch('Delete track', (d) => {
     removeTrack(d, trackId);
   });
-  status(`Spur „${track.name}“ gelöscht (Strg+Z holt sie zurück)`);
+  status(`Track “${track.name}” deleted (Ctrl+Z brings it back)`);
   refreshPlayState();
 }
 
 export function setTrackName(trackId: TrackId, name: string): void {
-  ps().dispatch('Spur umbenennen', (p) => renameTrack(p, trackId, name), { coalesceKey: `name-${trackId}` });
+  ps().dispatch('Rename track', (p) => renameTrack(p, trackId, name), { coalesceKey: `name-${trackId}` });
 }
 
 export function chooseTrackPreset(trackId: TrackId, presetId: string): void {
-  ps().dispatch('Klangfarbe wählen', (p) => setTrackPreset(p, trackId, presetId));
+  ps().dispatch('Choose sound', (p) => setTrackPreset(p, trackId, presetId));
 }
 
 export function previewPreset(presetId: string): void {
@@ -274,7 +274,7 @@ export function previewPreset(presetId: string): void {
 }
 
 export function toggleTrackFlag(trackId: TrackId, flag: 'mute' | 'solo'): void {
-  ps().dispatch(flag === 'mute' ? 'Stumm schalten' : 'Solo schalten', (p) => {
+  ps().dispatch(flag === 'mute' ? 'Toggle mute' : 'Toggle solo', (p) => {
     const t = p.tracks.find((x) => x.id === trackId);
     if (t) t[flag] = !t[flag];
   });
@@ -286,7 +286,7 @@ export function addNote(pitch: number, start: number, duration: number, velocity
   const clip = activeClip();
   if (!clip) return null;
   const note = createNote(pitch, start, duration, velocity);
-  editNotes('Note setzen', (notes) => [...notes, note]);
+  editNotes('Add note', (notes) => [...notes, note]);
   return note;
 }
 
@@ -302,7 +302,7 @@ export function clearSelection(): void {
 export function deleteSelection(): void {
   const ids = selectedIds();
   if (ids.size === 0) return;
-  editNotes(ids.size === 1 ? 'Note löschen' : 'Noten löschen', (notes) => deleteNotes(notes, ids));
+  editNotes(ids.size === 1 ? 'Delete note' : 'Delete notes', (notes) => deleteNotes(notes, ids));
   clearSelection();
 }
 
@@ -310,7 +310,7 @@ export function deleteSelection(): void {
 export function nudgeSelection(dTick: number, dPitch: number): void {
   const ids = selectedIds();
   if (ids.size === 0) return;
-  editNotes(dPitch !== 0 ? 'Transponieren' : 'Verschieben', (notes) => moveNotes(notes, ids, dTick, dPitch), 'nudge');
+  editNotes(dPitch !== 0 ? 'Transpose' : 'Move', (notes) => moveNotes(notes, ids, dTick, dPitch), 'nudge');
   if (dPitch !== 0) {
     const clip = activeClip();
     const first = clip?.notes.find((n) => ids.has(n.id));
@@ -328,7 +328,7 @@ export function quantize(): void {
   if (!clip || clip.notes.length === 0) return;
   const ids = selectedIds();
   const { grid, quantizeStrength, quantizeEnds } = ui();
-  editNotes('Quantisieren', (notes) =>
+  editNotes('Quantize', (notes) =>
     quantizeNotes(notes, ids.size ? ids : null, {
       grid: gridTicks(grid),
       strength: quantizeStrength,
@@ -337,7 +337,7 @@ export function quantize(): void {
     }),
   );
   status(
-    `${ids.size || clip.notes.length} Noten quantisiert (${Math.round(quantizeStrength * 100)} %, Raster ${grid})`,
+    `${ids.size || clip.notes.length} notes quantized (${Math.round(quantizeStrength * 100)}%, grid ${grid})`,
   );
 }
 
@@ -352,7 +352,7 @@ export function copySelection(): void {
   const sel = clip.notes.filter((n) => ids.has(n.id));
   const span = selectionSpan(sel)!;
   clipboard = sortNotes(sel).map((n) => ({ ...n, start: n.start - span.start }));
-  status(`${clipboard.length} Noten kopiert`);
+  status(`${clipboard.length} notes copied`);
 }
 
 export function cutSelection(): void {
@@ -371,7 +371,7 @@ export function paste(): void {
     ? Math.ceil(span.end / grid) * grid
     : floorTick(engine.playheadTick(clip.id) ?? 0, ticksPerBar(ps().project.timeSig));
   const pasted = cloneNotes(clipboard, at);
-  editNotes('Einfügen', (notes) => [...notes, ...pasted]);
+  editNotes('Paste', (notes) => [...notes, ...pasted]);
   ui().set({ selection: new Set(pasted.map((n) => n.id)) });
 }
 
@@ -385,7 +385,7 @@ export function duplicateSelection(): void {
   const grid = gridTicks(ui().grid);
   const len = Math.max(grid, Math.ceil((span.end - span.start) / grid) * grid);
   const copies = cloneNotes(sel, len);
-  editNotes('Duplizieren', (notes) => [...notes, ...copies]);
+  editNotes('Duplicate', (notes) => [...notes, ...copies]);
   ui().set({ selection: new Set(copies.map((n) => n.id)) });
 }
 
@@ -394,20 +394,20 @@ export function duplicateSelection(): void {
 export function undo(): void {
   const label = ps().past[ps().past.length - 1]?.label;
   ps().undo();
-  if (label) status(`Rückgängig: ${label}`);
+  if (label) status(`Undone: ${label}`);
 }
 
 export function redo(): void {
   const label = ps().future[0]?.label;
   ps().redo();
-  if (label) status(`Wiederholt: ${label}`);
+  if (label) status(`Redone: ${label}`);
 }
 
 // ── Datei ────────────────────────────────────────────────────────────────
 
 async function confirmDiscard(): Promise<boolean> {
   const s = ps();
-  return s.project === s.savedProject || askConfirm('Ungespeicherte Änderungen verwerfen?', 'Verwerfen', { danger: true });
+  return s.project === s.savedProject || askConfirm('Discard unsaved changes?', 'Discard', { danger: true });
 }
 
 export async function newProject(): Promise<void> {
@@ -415,7 +415,7 @@ export async function newProject(): Promise<void> {
   engine.stop();
   forgetFileHandle();
   ps().replaceProject(createProject());
-  status('Neues Projekt');
+  status('New project');
 }
 
 export async function openProject(): Promise<void> {
@@ -425,10 +425,10 @@ export async function openProject(): Promise<void> {
     if (!res) return;
     engine.stop();
     ps().replaceProject(res.project);
-    status(`Geöffnet: ${res.name}`);
+    status(`Opened: ${res.name}`);
   } catch (e) {
-    const msg = e instanceof ProjectFormatError ? e.message : e instanceof SyntaxError ? 'keine gültige JSON-Datei' : String(e);
-    void showMessage(`Projekt konnte nicht geladen werden: ${msg}`);
+    const msg = e instanceof ProjectFormatError ? e.message : e instanceof SyntaxError ? 'not a valid JSON file' : String(e);
+    void showMessage(`The project could not be loaded: ${msg}`);
   }
 }
 
@@ -437,8 +437,8 @@ export async function saveProject(saveAs = false): Promise<void> {
     const name = await saveProjectFile(ps().project, saveAs);
     if (!name) return;
     ps().markSaved();
-    status(`Gespeichert: ${name}`);
+    status(`Saved: ${name}`);
   } catch (e) {
-    void showMessage(`Speichern fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}`);
+    void showMessage(`Saving failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 }

@@ -22,33 +22,33 @@ function pulse(width: number) {
 export const CHIP: InstrumentPreset[] = [
   {
     id: 'chip-pulse-12',
-    name: 'Puls 12,5 %',
+    name: 'Pulse 12.5%',
     category: 'chip',
-    description: 'Dünn und näselnd – klassische Konsolen-Melodie',
+    description: 'Thin and nasal – classic console melody',
     previewNotes: ARP,
     create: pulse(0.75),
   },
   {
     id: 'chip-pulse-25',
-    name: 'Puls 25 %',
+    name: 'Pulse 25%',
     category: 'chip',
-    description: 'Der typische Gameboy-Lead, hell und rund',
+    description: 'The typical Game Boy lead, bright and round',
     previewNotes: ARP,
     create: pulse(0.5),
   },
   {
     id: 'chip-square',
-    name: 'Rechteck 50 %',
+    name: 'Square 50%',
     category: 'chip',
-    description: 'Hohl und kräftig – Bässe und Begleitung',
+    description: 'Hollow and strong – bass lines and backing',
     previewNotes: ARP,
     create: pulse(0),
   },
   {
     id: 'chip-triangle',
-    name: 'Dreieck',
+    name: 'Triangle',
     category: 'chip',
-    description: 'Weich und stufig – der NES-Bass',
+    description: 'Soft and stepped – the NES bass',
     previewNotes: BASS.map(([p]) => [p + 12]),
     create: () =>
       synthVoice(
@@ -62,9 +62,9 @@ export const CHIP: InstrumentPreset[] = [
   },
   {
     id: 'chip-noise',
-    name: 'Rauschen',
+    name: 'Noise',
     category: 'chip',
-    description: 'Zischen und Rumpeln – Effekte, Wind, einfache Drums',
+    description: 'Hiss and rumble – effects, wind, simple drums',
     previewNotes: [[48], [60], [72], [84]],
     create: () => {
       const v = lfsrNoiseVoice({ attack: 0.001, decay: 0.12, sustain: 0.35, release: 0.08 });
@@ -77,9 +77,9 @@ export const CHIP: InstrumentPreset[] = [
 export const ELECTRO: InstrumentPreset[] = [
   {
     id: 'basic-synth',
-    name: 'Einfacher Synth',
+    name: 'Simple Synth',
     category: 'electro',
-    description: 'Neutral und freundlich – gut zum Ausprobieren',
+    description: 'Neutral and friendly – good for trying things out',
     previewNotes: ARP,
     create: () =>
       synthVoice(
@@ -93,9 +93,9 @@ export const ELECTRO: InstrumentPreset[] = [
   },
   {
     id: 'electro-saw-lead',
-    name: 'Saw-Lead',
+    name: 'Saw Lead',
     category: 'electro',
-    description: 'Breit und durchsetzungsstark – für Hauptmelodien',
+    description: 'Wide and assertive – for lead melodies',
     previewNotes: ARP,
     create: () =>
       synthVoice(
@@ -112,7 +112,7 @@ export const ELECTRO: InstrumentPreset[] = [
     id: 'electro-fm',
     name: 'FM-Keys',
     category: 'electro',
-    description: 'Glasig wie ein E-Piano der 80er',
+    description: 'Glassy like an 80s electric piano',
     previewNotes: ARP,
     create: () =>
       synthVoice(
@@ -131,7 +131,7 @@ export const ELECTRO: InstrumentPreset[] = [
     id: 'electro-sub-bass',
     name: 'Sub-Bass',
     category: 'electro',
-    description: 'Tief und rund, gleitet zwischen den Tönen (einstimmig)',
+    description: 'Deep and round, glides between notes (monophonic)',
     previewNotes: BASS,
     create: () =>
       synthVoice(
@@ -149,7 +149,7 @@ export const ELECTRO: InstrumentPreset[] = [
     id: 'electro-pad',
     name: 'Pad',
     category: 'electro',
-    description: 'Weiche Klangfläche, schwillt langsam an – für Akkorde',
+    description: 'Soft sound bed that swells slowly – for chords',
     previewNotes: CHORD,
     create: () =>
       synthVoice(
@@ -169,9 +169,9 @@ export const ELECTRO: InstrumentPreset[] = [
 export const CLASSIC: InstrumentPreset[] = [
   {
     id: 'classic-piano',
-    name: 'Klavier (synth.)',
+    name: 'Piano (synth)',
     category: 'classic',
-    description: 'Heller Anschlag, klingt von selbst aus',
+    description: 'Bright attack, decays on its own',
     previewNotes: ARP,
     create: () =>
       synthVoice(
@@ -189,9 +189,9 @@ export const CLASSIC: InstrumentPreset[] = [
   },
   {
     id: 'classic-strings',
-    name: 'Streicher',
+    name: 'Strings',
     category: 'classic',
-    description: 'Ensemble mit sanftem Einsatz und Vibrato',
+    description: 'Ensemble with a soft attack and vibrato',
     previewNotes: CHORD,
     create: () =>
       synthVoice(
@@ -210,9 +210,9 @@ export const CLASSIC: InstrumentPreset[] = [
   },
   {
     id: 'classic-flute',
-    name: 'Flöte',
+    name: 'Flute',
     category: 'classic',
-    description: 'Luftig und rein, mit Atemgeräusch',
+    description: 'Airy and pure, with breath noise',
     previewNotes: [[72], [74], [76], [79]],
     create: () => {
       const breathFilter = new Tone.Filter({ frequency: 2200, type: 'bandpass', Q: 0.8 });

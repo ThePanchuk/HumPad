@@ -18,7 +18,7 @@ export function ExportDialog() {
   return (
     <div className="dialog-backdrop" onClick={() => !busy && closeExport()}>
       <div className="dialog record export" role="dialog" aria-modal="true" aria-labelledby="export-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="export-title">Exportieren</h2>
+        <h2 id="export-title">Export</h2>
         <div className="rec-grid">
           <span className="rec-label">Format</span>
           <div className="export-formats" role="radiogroup" aria-label="Format">
@@ -39,24 +39,24 @@ export function ExportDialog() {
           <span />
           <span className="export-hint">{fmt.hint}</span>
 
-          <span className="rec-label">Bereich</span>
-          <div className="seg" role="group" aria-label="Bereich">
+          <span className="rec-label">Range</span>
+          <div className="seg" role="group" aria-label="Range">
             <button className={`btn ${s.range === 'song' ? 'on' : ''}`} disabled={busy} onClick={() => s.set({ range: 'song', error: null })}>
-              Ganzer Song
+              Whole song
             </button>
             <button
               className={`btn ${s.range === 'loop' ? 'on' : ''}`}
               disabled={busy || loop.end <= loop.start}
               onClick={() => s.set({ range: 'loop', error: null })}
             >
-              Loop-Bereich
+              Loop range
             </button>
           </div>
-          <span className="rec-label">Länge</span>
+          <span className="rec-label">Length</span>
           <span>{seconds !== null ? `${mmss(seconds)} min` : '–'}</span>
         </div>
 
-        {inArtifact() && <p className="rec-hint warn">In dieser eingebetteten Version kommt die Datei als ZIP – einfach entpacken.</p>}
+        {inArtifact() && <p className="rec-hint warn">In this embedded version the file comes as a ZIP – just unzip it.</p>}
         {s.error && (
           <p className="rec-error" role="alert">
             {s.error}
@@ -65,7 +65,7 @@ export function ExportDialog() {
         {busy && (
           <div className="export-progress" aria-live="polite">
             <span>
-              {s.phase === 'rendering' ? 'Berechne den Klang …' : s.phase === 'encoding' ? `Kodiere MP3 … ${Math.round(s.progress * 100)} %` : 'Speichere …'}
+              {s.phase === 'rendering' ? 'Rendering the sound …' : s.phase === 'encoding' ? `Encoding MP3 … ${Math.round(s.progress * 100)}%` : 'Saving …'}
             </span>
             <div className="rec-meter">
               <span style={{ width: s.phase === 'encoding' ? `${Math.round(s.progress * 100)}%` : s.phase === 'saving' ? '100%' : '35%' }} />
@@ -76,10 +76,10 @@ export function ExportDialog() {
         <div className="dialog-btns rec-btns">
           <span className="spacer" />
           <button className="btn" onClick={closeExport} disabled={busy}>
-            Abbrechen
+            Cancel
           </button>
           <button className="btn primary" onClick={() => void runExport()} disabled={busy}>
-            Exportieren
+            Export
           </button>
         </div>
       </div>

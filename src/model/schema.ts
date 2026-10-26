@@ -13,28 +13,28 @@ function fail(path: string, msg: string): never {
 }
 
 function obj(v: unknown, path: string): Obj {
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(path, 'Objekt erwartet');
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(path, 'object expected');
   return v as Obj;
 }
 
 function num(v: unknown, path: string, min = -Infinity, max = Infinity): number {
-  if (typeof v !== 'number' || !Number.isFinite(v)) fail(path, 'Zahl erwartet');
-  if (v < min || v > max) fail(path, `Wert ${v} außerhalb ${min}…${max}`);
+  if (typeof v !== 'number' || !Number.isFinite(v)) fail(path, 'number expected');
+  if (v < min || v > max) fail(path, `value ${v} outside ${min}…${max}`);
   return v;
 }
 
 function str(v: unknown, path: string): string {
-  if (typeof v !== 'string') fail(path, 'Text erwartet');
+  if (typeof v !== 'string') fail(path, 'text expected');
   return v;
 }
 
 function bool(v: unknown, path: string): boolean {
-  if (typeof v !== 'boolean') fail(path, 'Wahr/Falsch erwartet');
+  if (typeof v !== 'boolean') fail(path, 'true/false expected');
   return v;
 }
 
 function arr(v: unknown, path: string): unknown[] {
-  if (!Array.isArray(v)) fail(path, 'Liste erwartet');
+  if (!Array.isArray(v)) fail(path, 'list expected');
   return v;
 }
 
@@ -52,7 +52,7 @@ function parseNote(v: unknown, path: string): Note {
 function parseClip(v: unknown, path: string): Clip {
   const o = obj(v, path);
   const kind = str(o.kind, `${path}.kind`);
-  if (kind !== 'notes' && kind !== 'drums') fail(`${path}.kind`, `unbekannt: ${kind}`);
+  if (kind !== 'notes' && kind !== 'drums') fail(`${path}.kind`, `unknown: ${kind}`);
   const clip: Clip = {
     id: str(o.id, `${path}.id`),
     name: str(o.name, `${path}.name`),
@@ -79,7 +79,7 @@ function parseClip(v: unknown, path: string): Clip {
 function parseTrack(v: unknown, path: string): Track {
   const o = obj(v, path);
   const kind = str(o.kind, `${path}.kind`);
-  if (kind !== 'instrument' && kind !== 'drums') fail(`${path}.kind`, `unbekannt: ${kind}`);
+  if (kind !== 'instrument' && kind !== 'drums') fail(`${path}.kind`, `unknown: ${kind}`);
   const inst = obj(o.instrument, `${path}.instrument`);
   const automation = obj(o.automation, `${path}.automation`);
   return {
@@ -126,13 +126,13 @@ function parsePlacement(v: unknown, path: string): Placement {
 
 /** Wandelt geladenes JSON in ein gültiges Projekt um oder wirft ProjectFormatError. */
 export function parseProject(json: unknown): Project {
-  const o = obj(json, 'Projekt');
+  const o = obj(json, 'project');
   const version = num(o.version, 'version');
-  if (version !== 1) fail('version', `Version ${version} wird nicht unterstützt`);
+  if (version !== 1) fail('version', `version ${version} is not supported`);
   const ts = arr(o.timeSig, 'timeSig');
   const key = obj(o.key, 'key');
   const scale = str(key.scale, 'key.scale');
-  if (!(scale in SCALES)) fail('key.scale', `unbekannte Tonleiter ${scale}`);
+  if (!(scale in SCALES)) fail('key.scale', `unknown scale ${scale}`);
   const loop = obj(o.loop, 'loop');
   const master = obj(o.master, 'master');
 
@@ -141,12 +141,12 @@ export function parseProject(json: unknown): Project {
   const clips: Record<string, Clip> = {};
   for (const [id, c] of Object.entries(clipsObj)) {
     const clip = parseClip(c, `clips.${id}`);
-    if (clip.id !== id) fail(`clips.${id}`, 'ID passt nicht zum Schlüssel');
-    if (!tracks.some((t) => t.id === clip.trackId)) fail(`clips.${id}.trackId`, 'Spur existiert nicht');
+    if (clip.id !== id) fail(`clips.${id}`, 'ID does not match its key');
+    if (!tracks.some((t) => t.id === clip.trackId)) fail(`clips.${id}.trackId`, 'track does not exist');
     clips[id] = clip;
   }
   const arrangement = arr(o.arrangement, 'arrangement').map((p, i) => parsePlacement(p, `arrangement[${i}]`));
-  for (const p of arrangement) if (!clips[p.clipId]) fail('arrangement', `Clip ${p.clipId} existiert nicht`);
+  for (const p of arrangement) if (!clips[p.clipId]) fail('arrangement', `clip ${p.clipId} does not exist`);
   // Ältere Dateien speichern Pads als Clip-IDs (oder null) – werden umgewandelt.
   const pads: Project['pads'] = [];
   arr(o.pads, 'pads').forEach((p, i) => {
@@ -154,8 +154,8 @@ export function parseProject(json: unknown): Project {
     const slot = typeof p === 'string' ? { clipId: p, mode: 'start' } : obj(p, `pads[${i}]`);
     const clipId = str(slot.clipId, `pads[${i}].clipId`);
     const mode = str(slot.mode, `pads[${i}].mode`);
-    if (mode !== 'start' && mode !== 'sync') fail(`pads[${i}].mode`, `unbekannt: ${mode}`);
-    if (!clips[clipId]) fail(`pads[${i}]`, `Clip ${clipId} existiert nicht`);
+    if (mode !== 'start' && mode !== 'sync') fail(`pads[${i}].mode`, `unknown: ${mode}`);
+    if (!clips[clipId]) fail(`pads[${i}]`, `clip ${clipId} does not exist`);
     pads.push({ clipId, mode });
   });
 

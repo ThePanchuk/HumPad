@@ -40,15 +40,15 @@ export function installAutosave(): () => void {
 }
 
 const when = (t: number) =>
-  new Date(t).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  new Date(t).toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /** Beim Start: letzten automatisch gesicherten Stand anbieten. */
 export async function offerRestore(): Promise<void> {
   const [latest] = await listSnapshots();
   if (!latest) return;
   const ok = await askConfirm(
-    `Letzten Stand wiederherstellen? „${latest.name}“ vom ${when(latest.savedAt)} (${latest.tracks} Spuren) wurde automatisch im Browser gesichert.`,
-    'Wiederherstellen',
+    `Restore the last state? “${latest.name}” from ${when(latest.savedAt)} (${latest.tracks} tracks) was saved automatically in the browser.`,
+    'Restore',
   );
   if (ok) await restoreSnapshot(latest.id);
 }
@@ -56,14 +56,14 @@ export async function offerRestore(): Promise<void> {
 export async function restoreSnapshot(id: number): Promise<void> {
   const project = await loadSnapshot(id);
   if (!project) {
-    uiStore.getState().set({ status: 'Dieser Stand konnte nicht geladen werden.' });
+    uiStore.getState().set({ status: 'This state could not be loaded.' });
     return;
   }
   engine.stop();
   projectStore.getState().replaceProject(project);
   lastSaved = project;
   snapshotStore.setState({ open: false });
-  uiStore.getState().set({ status: `Wiederhergestellt: „${project.name}“ – noch nicht als Datei gespeichert` });
+  uiStore.getState().set({ status: `Restored: “${project.name}” – not yet saved as a file` });
 }
 
 export async function openSnapshots(): Promise<void> {

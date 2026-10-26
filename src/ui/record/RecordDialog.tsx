@@ -20,11 +20,11 @@ import { NumberField } from '../common/NumberField';
 const EMBEDDED = typeof (window as Window & { claude?: { use?: unknown } }).claude?.use === 'function';
 
 const LENGTHS = [
-  { v: 1, label: '1 Takt' },
-  { v: 2, label: '2 Takte' },
-  { v: 4, label: '4 Takte' },
-  { v: 8, label: '8 Takte' },
-  { v: 0, label: 'Frei (bis Stopp)' },
+  { v: 1, label: '1 bar' },
+  { v: 2, label: '2 bars' },
+  { v: 4, label: '4 bars' },
+  { v: 8, label: '8 bars' },
+  { v: 0, label: 'Free (until Stop)' },
 ];
 
 export function RecordDialog() {
@@ -51,42 +51,42 @@ export function RecordDialog() {
         aria-labelledby="rec-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="rec-title">Melodie einsummen</h2>
+        <h2 id="rec-title">Hum a melody</h2>
 
         {s.phase === 'setup' && (
           <>
             <p className="rec-hint">
-              Bitte <strong>Kopfhörer</strong> benutzen – sonst hört das Mikrofon das Metronom und die Spuren mit.
-              Nach einem Takt Vorzähler geht die Aufnahme los.
+              Please use <strong>headphones</strong> – otherwise the microphone also picks up the metronome and the tracks.
+              Recording starts after a one-bar count-in.
             </p>
             {EMBEDDED && (
               <p className="rec-hint warn">
-                In dieser eingebetteten Testversion ist das Mikrofon gesperrt. So geht es trotzdem: mit der
-                Sprachmemo-App summen (zum Tempo {bpm} BPM) und die Datei unten mit „Audiodatei analysieren“ laden.
+                The microphone is blocked in this embedded test version. Here is how it still works: hum into your
+                voice memo app (at {bpm} BPM) and load the file below with “Analyze audio file”.
               </p>
             )}
 
             <div className="rec-grid">
-              <span className="rec-label">Mithören</span>
-              <div className="seg" role="group" aria-label="Mithören">
+              <span className="rec-label">Monitor</span>
+              <div className="seg" role="group" aria-label="Monitor">
                 <button
                   className={`btn ${s.monitor === 'click' ? 'on' : ''}`}
                   aria-pressed={s.monitor === 'click'}
                   onClick={() => s.set({ monitor: 'click' })}
                 >
-                  Nur Metronom
+                  Metronome only
                 </button>
                 <button
                   className={`btn ${s.monitor === 'tracks' ? 'on' : ''}`}
                   aria-pressed={s.monitor === 'tracks'}
                   onClick={() => s.set({ monitor: 'tracks' })}
                 >
-                  Metronom + Spuren
+                  Metronome + tracks
                 </button>
               </div>
 
               <label className="rec-label" htmlFor="rec-length">
-                Länge
+                Length
               </label>
               <select id="rec-length" value={s.lengthBars} onChange={(e) => s.set({ lengthBars: Number(e.target.value) })}>
                 {LENGTHS.map((l) => (
@@ -97,7 +97,7 @@ export function RecordDialog() {
               </select>
 
               <label className="rec-label" htmlFor="rec-preset">
-                Klang
+                Sound
               </label>
               <select id="rec-preset" value={s.presetId} onChange={(e) => s.set({ presetId: e.target.value })}>
                 {CATEGORIES.map((c) => (
@@ -112,7 +112,7 @@ export function RecordDialog() {
               </select>
 
               <label className="rec-label" htmlFor="rec-grid">
-                Quantisieren
+                Quantize
               </label>
               <div className="field">
                 <select id="rec-grid" value={s.grid} onChange={(e) => s.set({ grid: e.target.value as GridId })}>
@@ -122,29 +122,29 @@ export function RecordDialog() {
                 </select>
                 <input
                   type="range"
-                  aria-label="Stärke der Quantisierung"
+                  aria-label="Quantize strength"
                   min={0}
                   max={100}
                   step={5}
                   value={Math.round(s.strength * 100)}
                   onChange={(e) => s.set({ strength: Number(e.target.value) / 100 })}
                 />
-                <span className="unit pct">{Math.round(s.strength * 100)} %</span>
+                <span className="unit pct">{Math.round(s.strength * 100)}%</span>
               </div>
 
-              <span className="rec-label">Tonart</span>
+              <span className="rec-label">Key</span>
               <label className="check">
                 <input type="checkbox" checked={s.snapKey} onChange={(e) => s.set({ snapKey: e.target.checked })} />
-                In {PITCH_CLASS_NAMES[key.root]} {SCALES[key.scale].label} einrasten
+                Snap to {PITCH_CLASS_NAMES[key.root]} {SCALES[key.scale].label}
               </label>
 
-              <span className="rec-label">Latenz</span>
+              <span className="rec-label">Latency</span>
               <div className="field rec-latency">
-                <span title={s.calibratedMs !== null ? 'gemessen' : 'vom Gerät geschätzt'}>
-                  ≈ {latencyMs} ms {s.calibratedMs !== null ? '(gemessen)' : '(geschätzt)'}
+                <span title={s.calibratedMs !== null ? 'measured' : 'estimated by the device'}>
+                  ≈ {latencyMs} ms {s.calibratedMs !== null ? '(measured)' : '(estimated)'}
                 </span>
                 <NumberField
-                  label="Korrektur in Millisekunden"
+                  label="Correction in milliseconds"
                   value={s.offsetMs}
                   min={-300}
                   max={300}
@@ -156,9 +156,9 @@ export function RecordDialog() {
                 <button
                   className="btn small"
                   onClick={() => void calibrateLatency()}
-                  title="Kopfhörer ab, Lautsprecher an: HumPad spielt 8 Klicks und misst, wie spät das Mikrofon sie hört."
+                  title="Headphones off, speakers on: HumPad plays 8 clicks and measures how late the microphone hears them."
                 >
-                  Messen
+                  Measure
                 </button>
               </div>
             </div>
@@ -170,8 +170,8 @@ export function RecordDialog() {
             )}
 
             <div className="dialog-btns rec-btns">
-              <button className="btn ghost" onClick={() => fileRef.current?.click()} title="Sprachmemo oder andere Aufnahme auswerten">
-                Audiodatei analysieren…
+              <button className="btn ghost" onClick={() => fileRef.current?.click()} title="Analyze a voice memo or another recording">
+                Analyze audio file…
               </button>
               <input
                 ref={fileRef}
@@ -186,25 +186,25 @@ export function RecordDialog() {
               />
               <span className="spacer" />
               <button className="btn" onClick={closeRecordDialog}>
-                Abbrechen
+                Cancel
               </button>
               <button ref={startRef} className="btn rec-start" onClick={() => void startRecording()}>
-                <span className="rec-dot" aria-hidden="true" /> Aufnahme starten
+                <span className="rec-dot" aria-hidden="true" /> Start recording
               </button>
             </div>
           </>
         )}
 
-        {s.phase === 'arming' && <p className="rec-status">Mikrofon wird gestartet …</p>}
+        {s.phase === 'arming' && <p className="rec-status">Starting the microphone …</p>}
 
         {s.phase === 'countin' && (
           <div className="rec-live">
             <div className="rec-count" aria-live="assertive">
               {s.countdown}
             </div>
-            <p className="rec-status">Vorzähler – gleich geht’s los</p>
+            <p className="rec-status">Count-in – here we go</p>
             <button className="btn" onClick={closeRecordDialog}>
-              Abbrechen
+              Cancel
             </button>
           </div>
         )}
@@ -218,18 +218,18 @@ export function RecordDialog() {
               <span style={{ width: `${Math.min(100, Math.round(s.live.level * 400))}%` }} />
             </div>
             <p className="rec-status">
-              <span className="rec-dot blink" aria-hidden="true" /> Aufnahme läuft – Takt {s.bar}
-              {s.lengthBars > 0 ? ` von ${s.lengthBars}` : ''}
+              <span className="rec-dot blink" aria-hidden="true" /> Recording – bar {s.bar}
+              {s.lengthBars > 0 ? ` of ${s.lengthBars}` : ''}
             </p>
             <button className="btn rec-start" onClick={() => void finishRecording()}>
-              ■ Stopp
+              ■ Stop
             </button>
           </div>
         )}
 
-        {s.phase === 'analyzing' && <p className="rec-status">Werte aus …</p>}
+        {s.phase === 'analyzing' && <p className="rec-status">Analyzing …</p>}
         {s.phase === 'calibrating' && (
-          <p className="rec-status">Messe die Latenz – bitte still sein, die Klicks kommen aus dem Lautsprecher …</p>
+          <p className="rec-status">Measuring the latency – please stay quiet, the clicks come from the speaker …</p>
         )}
       </div>
     </div>

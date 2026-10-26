@@ -18,24 +18,24 @@ export function StepToolbar() {
   return (
     <div className="rolltools steptools">
       <div className="field">
-        <span className="clip-title" title="Aktiver Drum-Clip">
+        <span className="clip-title" title="Active drum clip">
           {clipName}
         </span>
-        <NumberField label="Clip-Länge in Takten" value={clipBars} min={1} max={16} width={40} onCommit={cmd.setActiveClipBars} />
-        <span className="unit">Takte</span>
+        <NumberField label="Clip length in bars" value={clipBars} min={1} max={16} width={40} onCommit={cmd.setActiveClipBars} />
+        <span className="unit">bars</span>
       </div>
 
       <div className="field">
-        <label htmlFor="pattern">Vorlage</label>
+        <label htmlFor="pattern">Pattern</label>
         <select
           id="pattern"
           value=""
           onChange={(e) => {
             if (e.target.value) cmd.applyDrumPattern(e.target.value);
           }}
-          title="Ersetzt den Beat durch eine Vorlage (Strg+Z macht es rückgängig)"
+          title="Replaces the beat with a pattern (Ctrl+Z undoes it)"
         >
-          <option value="">Beat einfügen…</option>
+          <option value="">Insert beat…</option>
           {DRUM_PATTERNS.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -54,13 +54,13 @@ export function StepToolbar() {
           step={5}
           value={Math.round(swing * 100)}
           onChange={(e) => cmd.setSwing(Number(e.target.value) / 100)}
-          title="Verzögert jede zweite Sechzehntel – mehr Groove"
+          title="Delays every second sixteenth – more groove"
         />
-        <span className="unit pct">{Math.round(swing * 100)} %</span>
+        <span className="unit pct">{Math.round(swing * 100)}%</span>
       </div>
 
-      <button className="btn" onClick={cmd.clearActiveClip} disabled={empty} title="Alle Schritte löschen">
-        <Icon name="trash" /> <span className="lbl">Leeren</span>
+      <button className="btn" onClick={cmd.clearActiveClip} disabled={empty} title="Clear all steps">
+        <Icon name="trash" /> <span className="lbl">Clear</span>
       </button>
     </div>
   );

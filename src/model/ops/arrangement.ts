@@ -140,7 +140,7 @@ export function copyClipToTrack(p: Project, clipId: ClipId, trackId: TrackId): C
     id: createId('c'),
     trackId,
     color: track.color,
-    name: `${src.name} (Kopie)`,
+    name: `${src.name} (copy)`,
   };
   copy.notes = copy.notes.map((n) => ({ ...n, id: createId('n') }));
   p.clips[copy.id] = copy;
@@ -250,7 +250,7 @@ export function stretchPlacement(p: Project, id: PlacementId, newLength: Tick): 
   const target: Clip =
     clipUsage(p, clip.id) > 1
       ? (() => {
-          const copy: Clip = { ...cloneClip(clip), id: createId('c'), name: `${clip.name} (gestreckt)` };
+          const copy: Clip = { ...cloneClip(clip), id: createId('c'), name: `${clip.name} (stretched)` };
           p.clips[copy.id] = copy;
           pl.clipId = copy.id;
           return copy;
@@ -285,7 +285,7 @@ export function addClip(p: Project, trackId: TrackId, bars: number): ClipId {
   const sameKind = Object.values(p.clips).filter((c) => c.kind === kind).length;
   const clip: Clip = {
     id: createId('c'),
-    name: `${kind === 'drums' ? 'Beat' : 'Melodie'} ${sameKind + 1}`,
+    name: `${kind === 'drums' ? 'Beat' : 'Melody'} ${sameKind + 1}`,
     color: track.color,
     trackId,
     kind,
@@ -300,7 +300,7 @@ export function addClip(p: Project, trackId: TrackId, bars: number): ClipId {
 export function duplicateClip(p: Project, clipId: ClipId): ClipId {
   const src = p.clips[clipId];
   const id = copyClipToTrack(p, clipId, src.trackId);
-  p.clips[id].name = `${src.name} – Kopie`;
+  p.clips[id].name = `${src.name} – copy`;
   return id;
 }
 

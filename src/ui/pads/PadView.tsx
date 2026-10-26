@@ -43,7 +43,7 @@ export function PadView() {
         const bar = ticksPerBar(p.timeSig);
         const beats = p.timeSig[0];
         beatRef.current.textContent =
-          g === null ? '–' : `Takt ${Math.floor(g / bar) + 1} · ${Math.floor((g % bar) / (bar / beats)) + 1}/${beats}`;
+          g === null ? '–' : `Bar ${Math.floor(g / bar) + 1} · ${Math.floor((g % bar) / (bar / beats)) + 1}/${beats}`;
       }
     };
     raf = requestAnimationFrame(tick);
@@ -73,7 +73,7 @@ export function PadView() {
             }}
           />
         ))}
-        {visible.length === 0 && <p className="fx-empty">Noch keine Clips – lege Spuren an oder summe unten einen Loop ein.</p>}
+        {visible.length === 0 && <p className="fx-empty">No clips yet – add tracks or hum a loop below.</p>}
       </div>
     </div>
   );
@@ -114,31 +114,31 @@ function Pad({
       }}
     >
       <div className="pad-top">
-        <span className="pad-key" title={`Taste ${keyLabel}`}>
+        <span className="pad-key" title={`Key ${keyLabel}`}>
           {keyLabel}
         </span>
         <span className="pad-state">
-          {state.pending === 'start' ? 'startet …' : state.pending === 'stop' ? 'stoppt …' : state.active ? 'läuft' : ''}
+          {state.pending === 'start' ? 'starting …' : state.pending === 'stop' ? 'stopping …' : state.active ? 'playing' : ''}
         </span>
       </div>
       <div className="pad-name">{clip.name}</div>
       <div className="pad-meta">
-        {track.name} · {bars} Takt{bars === 1 ? '' : 'e'}
+        {track.name} · {bars} bar{bars === 1 ? '' : 's'}
       </div>
       <div className="pad-progress" aria-hidden="true">
         <span ref={progressRef} />
       </div>
-      <div className="seg pad-modes" role="group" aria-label="Startmodus" onPointerDown={(e) => e.stopPropagation()}>
-        <button className={`btn ${slot.mode === 'start' ? 'on' : ''}`} aria-pressed={slot.mode === 'start'} onClick={setMode('start')} title="Startet am Clip-Anfang">
-          Von vorn
+      <div className="seg pad-modes" role="group" aria-label="Start mode" onPointerDown={(e) => e.stopPropagation()}>
+        <button className={`btn ${slot.mode === 'start' ? 'on' : ''}`} aria-pressed={slot.mode === 'start'} onClick={setMode('start')} title="Starts at the beginning of the clip">
+          From top
         </button>
         <button
           className={`btn ${slot.mode === 'sync' ? 'on' : ''}`}
           aria-pressed={slot.mode === 'sync'}
           onClick={setMode('sync')}
-          title="Setzt dort ein, wo der Clip wäre, wenn er seit Takt 1 gelaufen wäre"
+          title="Comes in where the clip would be if it had been playing since bar 1"
         >
-          Synchron
+          In sync
         </button>
       </div>
     </div>
@@ -164,18 +164,18 @@ function PadToolbar({
   const busy = loop.phase !== 'idle';
   const loopLabel =
     loop.phase === 'arming'
-      ? 'Mikrofon …'
+      ? 'Microphone …'
       : loop.phase === 'waiting'
-        ? `Gleich: ${loop.countdown}`
+        ? `Starting in: ${loop.countdown}`
         : loop.phase === 'recording'
           ? loop.lengthBars === 0
             ? loop.stopping
-              ? 'Endet am Takt …'
-              : `Takt ${loop.bar} – Stopp`
-            : `Takt ${loop.bar}/${loop.lengthBars}`
+              ? 'Ends at the bar …'
+              : `Bar ${loop.bar} – Stop`
+            : `Bar ${loop.bar}/${loop.lengthBars}`
           : loop.phase === 'analyzing'
-            ? 'Werte aus …'
-            : 'Loop einsummen';
+            ? 'Analyzing …'
+            : 'Hum a loop';
   return (
     <div className="rolltools pad-tools">
       <span className="pad-beat" ref={beatRef} aria-live="off">
@@ -184,47 +184,47 @@ function PadToolbar({
       {banks > 1 && (
         <div className="seg" role="group" aria-label="Bank">
           {Array.from({ length: banks }, (_, b) => (
-            <button key={b} className={`btn ${b === bank ? 'on' : ''}`} onClick={() => pad.setBank(b)} title={`Bank ${b + 1} (Bild auf/ab)`}>
+            <button key={b} className={`btn ${b === bank ? 'on' : ''}`} onClick={() => pad.setBank(b)} title={`Bank ${b + 1} (Page Up/Down)`}>
               {b + 1}
             </button>
           ))}
         </div>
       )}
-      <button className="btn" onClick={pad.stopAllPads} disabled={!playing || !anyActive} title="Alle Pads zum nächsten Takt stoppen (Esc)">
-        <Icon name="stop" size={14} /> <span className="lbl">Alle stoppen</span>
+      <button className="btn" onClick={pad.stopAllPads} disabled={!playing || !anyActive} title="Stop all pads at the next bar (Esc)">
+        <Icon name="stop" size={14} /> <span className="lbl">Stop all</span>
       </button>
       <button
         className={`btn ${perf ? 'rec-start' : ''}`}
         onClick={() => void pad.togglePerformance()}
         aria-pressed={perf}
-        title="Schneidet mit, wann welche Pads laufen, und legt das als Arrangement in die Zeitleiste"
+        title="Records when which pads play and puts that into the timeline as an arrangement"
       >
-        <span className={`rec-dot ${perf ? 'blink' : ''}`} aria-hidden="true" /> <span className="lbl">{perf ? 'Performance beenden' : 'Performance aufnehmen'}</span>
+        <span className={`rec-dot ${perf ? 'blink' : ''}`} aria-hidden="true" /> <span className="lbl">{perf ? 'End performance' : 'Record performance'}</span>
       </button>
       <div className="field loop-rec">
         <label htmlFor="loop-len">Loop</label>
         <select id="loop-len" value={loop.lengthBars} disabled={busy} onChange={(e) => loop.set({ lengthBars: Number(e.target.value) })}>
           {[1, 2, 4, 8].map((b) => (
             <option key={b} value={b}>
-              {b} Takt{b === 1 ? '' : 'e'}
+              {b} bar{b === 1 ? '' : 's'}
             </option>
           ))}
-          <option value={0}>frei</option>
+          <option value={0}>free</option>
         </select>
         <select
-          aria-label="Mithören beim Einsummen"
+          aria-label="Monitor while humming"
           value={loop.monitor}
           disabled={busy}
           onChange={(e) => loop.set({ monitor: e.target.value as 'pads' | 'click' })}
         >
-          <option value="pads">Mit Pads</option>
-          <option value="click">Nur Metronom</option>
+          <option value="pads">With pads</option>
+          <option value="click">Metronome only</option>
         </select>
         <button
           className={`btn ${busy ? 'rec-start' : ''}`}
           onClick={() => void pad.toggleLoopRecording()}
           disabled={loop.phase === 'arming' || loop.phase === 'analyzing'}
-          title="Neuen Loop einsummen (Kopfhörer!). Startet am nächsten Takt und landet auf einem freien Pad."
+          title="Hum a new loop (headphones!). Starts at the next bar and lands on a free pad."
         >
           <span className={`rec-dot ${loop.phase === 'recording' ? 'blink' : ''}`} aria-hidden="true" /> {loopLabel}
         </button>

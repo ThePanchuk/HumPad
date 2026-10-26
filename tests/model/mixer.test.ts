@@ -50,9 +50,9 @@ describe('Effekt-Beschreibungen', () => {
   });
   it('formatieren Werte lesbar', () => {
     const d = effectDef('filter')!.params;
-    expect(formatParam(d[1], 1200)).toBe('1,2 kHz');
-    expect(formatParam(d[0], 1)).toBe('Hochpass');
-    expect(formatParam(effectDef('reverb')!.params[2], 0.3)).toBe('30 %');
+    expect(formatParam(d[1], 1200)).toBe('1.2 kHz');
+    expect(formatParam(d[0], 1)).toBe('High-pass');
+    expect(formatParam(effectDef('reverb')!.params[2], 0.3)).toBe('30%');
     expect(formatParam(effectDef('reverb')!.params[1], 0.02)).toBe('20 ms');
   });
 });

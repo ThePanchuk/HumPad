@@ -238,24 +238,24 @@ export function Timeline() {
       const radius = e.pointerType === 'touch' ? 14 : 8;
       const pt = hitAutomationPoint(v, project, x, y, radius);
       if (pt && (e.button === 2 || e.detail >= 2)) {
-        ps.dispatch('Lautstärke-Punkt löschen', (p) => removeAutomationPoint(p, track.id, pt.index));
+        ps.dispatch('Delete volume point', (p) => removeAutomationPoint(p, track.id, pt.index));
         return;
       }
       if (e.button !== 0) return;
       const tick = Math.max(0, snap(xToTick(v, x), e));
       const gain = yToGain(v, lane, y);
       if (pt) {
-        ps.begin('Lautstärke-Punkt verschieben');
+        ps.begin('Move volume point');
         drag.current = { kind: 'auto', trackId: track.id, lane, index: pt.index };
       } else {
-        ps.begin('Lautstärke-Punkt setzen');
+        ps.begin('Add volume point');
         const out = { index: -1 };
         ps.dispatch('setzen', (p) => {
           out.index = addAutomationPoint(p, track.id, tick, gain);
         });
         drag.current = { kind: 'auto', trackId: track.id, lane, index: out.index };
       }
-      ui.set({ status: `Lautstärke ${Math.round(gain * 100)} %` });
+      ui.set({ status: `Volume ${Math.round(gain * 100)}%` });
       return;
     }
 
@@ -264,7 +264,7 @@ export function Timeline() {
     const tick = xToTick(v, x);
 
     if (e.button === 2 || ui.arrTool === 'erase') {
-      ps.begin('Clips entfernen');
+      ps.begin('Remove clips');
       drag.current = { kind: 'erase' };
       if (hit) ps.dispatch('x', (p) => deletePlacements(p, new Set([hit.pl.id])));
       return;
@@ -293,7 +293,7 @@ export function Timeline() {
     if (ui.arrTool === 'trim' && hit) {
       const mid = hit.pl.start + hit.pl.length / 2;
       const edgeSide = hit.zone === 'body' ? (tick < mid ? 'start' : 'end') : hit.zone;
-      ps.begin(edgeSide === 'start' ? 'Anfang trimmen' : 'Ende trimmen');
+      ps.begin(edgeSide === 'start' ? 'Trim start' : 'Trim end');
       ui.set({ arrSelection: new Set([hit.pl.id]) });
       drag.current = { kind: 'trim', id: hit.pl.id, edge: edgeSide };
       return;
@@ -301,7 +301,7 @@ export function Timeline() {
 
     // Zeiger
     if (hit && hit.zone !== 'body' && ui.arrTool === 'pointer') {
-      ps.begin(hit.zone === 'start' ? 'Anfang trimmen' : 'Ende trimmen');
+      ps.begin(hit.zone === 'start' ? 'Trim start' : 'Trim end');
       ui.set({ arrSelection: new Set([hit.pl.id]) });
       drag.current = { kind: 'trim', id: hit.pl.id, edge: hit.zone };
       return;
@@ -320,7 +320,7 @@ export function Timeline() {
       let anchorId = hit.pl.id;
       if (e.ctrlKey || e.metaKey) {
         // Strg+Ziehen kopiert: Kopien an gleicher Stelle anlegen und diese verschieben
-        ps.begin('In Zeitleiste kopieren');
+        ps.begin('Copy in timeline');
         const out = { ids: [] as string[] };
         ps.dispatch('kopieren', (p) => {
           for (const q of p.arrangement.filter((r) => sel.has(r.id))) {
@@ -334,7 +334,7 @@ export function Timeline() {
         sel = new Set(out.ids);
         collapseTo = null;
       } else {
-        ps.begin(sel.size > 1 ? 'Clips verschieben' : 'Clip verschieben');
+        ps.begin(sel.size > 1 ? 'Move clips' : 'Move clip');
       }
       ui.set({ arrSelection: sel });
       const current = projectStore.getState().project;
@@ -363,7 +363,7 @@ export function Timeline() {
     const clipId = currentClipOf(track.id);
     if (!clipId) return;
     const start = floorSnap(tick, e);
-    ps.begin('Clip platzieren');
+    ps.begin('Place clip');
     const out = { id: '' };
     ps.dispatch('platzieren', (p) => {
       out.id = placeClip(p, clipId, start);
@@ -451,7 +451,7 @@ export function Timeline() {
           out.index = moveAutomationPoint(p, d.trackId, d.index, at, gain);
         });
         d.index = out.index;
-        uiStore.getState().set({ status: `Lautstärke ${Math.round(gain * 100)} %` });
+        uiStore.getState().set({ status: `Volume ${Math.round(gain * 100)}%` });
         break;
       }
       case 'erase': {
@@ -517,7 +517,7 @@ export function Timeline() {
       case 'move': {
         const laneDelta = yToLane(v, local(e).y) - d.lane0;
         if (laneDelta && d.moved) {
-          ps.dispatch('Spur wechseln', (p) => {
+          ps.dispatch('Change track', (p) => {
             for (const id of d.orig.keys()) {
               const pl = p.arrangement.find((q) => q.id === id);
               const clip = pl && p.clips[pl.clipId];
@@ -541,14 +541,14 @@ export function Timeline() {
       case 'stretch':
         if (d.newLength !== d.length) {
           const factor = d.newLength / d.length;
-          ps.dispatch(factor > 1 ? 'Clip strecken' : 'Clip stauchen', (p) => stretchPlacement(p, d.id, d.newLength));
-          ui.set({ status: `${factor > 1 ? 'Gestreckt' : 'Gestaucht'} auf ×${factor.toFixed(2).replace('.', ',')} – Tonhöhen bleiben gleich` });
+          ps.dispatch(factor > 1 ? 'Stretch clip' : 'Squeeze clip', (p) => stretchPlacement(p, d.id, d.newLength));
+          ui.set({ status: `${factor > 1 ? 'Stretched' : 'Squeezed'} to ×${factor.toFixed(2)} – pitches stay the same` });
         }
         break;
       case 'cut': {
         const moved = Math.abs(local(e).x - d.x0) > 4;
-        if (moved && d.a !== d.b) ps.dispatch('Bereich herausschneiden', (p) => removeRange(p, d.id, d.a, d.b));
-        else ps.dispatch('Clip schneiden', (p) => void splitPlacement(p, d.id, d.a));
+        if (moved && d.a !== d.b) ps.dispatch('Cut out range', (p) => removeRange(p, d.id, d.a, d.b));
+        else ps.dispatch('Split clip', (p) => void splitPlacement(p, d.id, d.a));
         break;
       }
     }

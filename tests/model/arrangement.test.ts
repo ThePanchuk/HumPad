@@ -222,7 +222,7 @@ describe('Im Store (Immer-Entwürfe) mit Undo', () => {
     const store = createProjectStore(p);
     const s = () => store.getState();
     s().dispatch('strecken', (d) => stretchPlacement(d, id, 2 * BAR));
-    s().dispatch('Spur wechseln', (d) => movePlacement(d, id, 0, trackId));
+    s().dispatch('Change track', (d) => movePlacement(d, id, 0, trackId));
     s().dispatch('Clip kopieren', (d) => void duplicateClip(d, clip.id));
     const pl = s().project.arrangement.find((x) => x.id === id)!;
     expect(s().project.clips[pl.clipId].trackId).toBe(trackId);

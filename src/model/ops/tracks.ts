@@ -13,7 +13,7 @@ export function addInstrumentTrack(
   const index = p.tracks.length;
   const track = createTrack('instrument', index, nextTrackName(p));
   track.instrument = { presetId };
-  const clip = createClip(track, Math.max(1, Math.round(bars)), p.timeSig, `Melodie ${Object.keys(p.clips).length + 1}`);
+  const clip = createClip(track, Math.max(1, Math.round(bars)), p.timeSig, `Melody ${Object.keys(p.clips).length + 1}`);
   p.tracks.push(track);
   p.clips[clip.id] = clip;
   return { trackId: track.id, clipId: clip.id };
@@ -30,9 +30,9 @@ export function addDrumTrack(p: Project, kitId: string, bars: number): { trackId
   return { trackId: track.id, clipId: clip.id };
 }
 
-function nextTrackName(p: Project, base = 'Spur'): string {
+function nextTrackName(p: Project, base = 'Track'): string {
   const used = new Set(p.tracks.map((t) => t.name));
-  const start = base === 'Spur' ? p.tracks.length + 1 : 1;
+  const start = base === 'Track' ? p.tracks.length + 1 : 1;
   for (let i = start; ; i++) {
     const name = `${base} ${i}`;
     if (!used.has(name)) return name;

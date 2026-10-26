@@ -21,33 +21,33 @@ import { TransportBar } from './ui/transport/TransportBar';
 const TEST_MODE = new URLSearchParams(location.search).has('test');
 
 const PAD_HINTS = [
-  'Pad oder Taste 1–9, 0: starten/stoppen zum nächsten Takt',
-  'Erneut drücken nimmt einen wartenden Wechsel zurück',
-  'Bild auf/ab: Bank wechseln',
-  'Esc: alle stoppen',
+  'Pad or key 1–9, 0: start/stop at the next bar',
+  'Press again to cancel a pending change',
+  'Page Up/Down: switch bank',
+  'Esc: stop all',
 ];
 
 const MIXER_HINTS = [
-  'Kanalzug anklicken: Effekte dieser Spur bearbeiten',
-  'Doppelklick auf Regler: Standardwert',
-  'Fades erscheinen in der Zeitleiste unter „Lautstärke“',
+  'Click a channel strip: edit that track’s effects',
+  'Double-click a control: default value',
+  'Fades appear in the timeline under “Volume”',
 ];
 
 const DRUM_HINTS = [
-  'Klick: Schritt an/aus',
-  'In der Zeile ziehen: mehrere setzen bzw. löschen',
-  'Senkrecht ziehen: Anschlag',
-  'Umschalt+Klick: betont',
-  'Name anklicken: anhören',
+  'Click: step on/off',
+  'Drag along a row: set or clear several',
+  'Drag vertically: velocity',
+  'Shift+click: accent',
+  'Click a name: listen',
 ];
 
 const HINTS = [
-  'Klick: Note setzen · Ziehen: Länge',
-  'Note ziehen: verschieben · rechter Rand: Länge',
-  'Rechtsklick: löschen',
-  'Strg+Ziehen: Rahmen bzw. Kopie',
-  'Alt: ohne Raster',
-  'Strg+Mausrad: Zoom · Mittlere Taste: verschieben',
+  'Click: add note · Drag: length',
+  'Drag a note: move · right edge: length',
+  'Right-click: delete',
+  'Ctrl+drag: select box or copy',
+  'Alt: no snapping',
+  'Ctrl+mouse wheel: zoom · Middle button: pan',
 ];
 
 export function App() {

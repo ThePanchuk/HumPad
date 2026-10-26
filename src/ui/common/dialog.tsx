@@ -18,7 +18,7 @@ export const dialogStore = createStore<{ current: DialogRequest | null }>()(() =
 export function askConfirm(message: string, ok = 'OK', opts: { danger?: boolean } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     dialogStore.getState().current?.resolve(false);
-    dialogStore.setState({ current: { message, ok, cancel: 'Abbrechen', danger: !!opts.danger, resolve } });
+    dialogStore.setState({ current: { message, ok, cancel: 'Cancel', danger: !!opts.danger, resolve } });
   });
 }
 

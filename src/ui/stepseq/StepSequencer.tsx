@@ -98,10 +98,10 @@ export function StepSequencer() {
     }
     const ps = projectStore.getState();
     const note = current().get(cellKey(cell.pitch, cell.step));
-    ps.begin('Schritte bearbeiten');
+    ps.begin('Edit steps');
     if (!note) {
       const v = e.shiftKey ? 1 : DEFAULT_VELOCITY;
-      editNotes('Schritt setzen', (n) => setStep(n, cell.pitch, cell.step, v));
+      editNotes('Set step', (n) => setStep(n, cell.pitch, cell.step, v));
       preview(cell.pitch, v);
       gesture.current = { mode: 'paint', ...cell, x0: e.clientX, y0: e.clientY, v0: v, noteId: null, touched: new Set([cell.step]) };
     } else {
@@ -128,35 +128,35 @@ export function StepSequencer() {
         const cell = cellAt(e.clientX, e.clientY);
         if (cell && cell.pitch === g.pitch && cell.step !== g.step) {
           g.mode = 'erase';
-          editNotes('Schritt löschen', (n) => setStep(n, g.pitch, g.step, null));
+          editNotes('Clear step', (n) => setStep(n, g.pitch, g.step, null));
         } else return;
       }
     }
     if (g.mode === 'velocity') {
       const v = Math.min(1, Math.max(0.05, g.v0 - dy / 90));
-      editNotes('Anschlag', (n) => setVelocity(n, g.noteId!, v));
-      uiStore.getState().set({ status: `Anschlag ${Math.round(v * 100)} %` });
+      editNotes('Velocity', (n) => setVelocity(n, g.noteId!, v));
+      uiStore.getState().set({ status: `Velocity ${Math.round(v * 100)}%` });
       return;
     }
     const cell = cellAt(e.clientX, e.clientY);
     if (!cell || cell.pitch !== g.pitch || g.touched.has(cell.step)) return;
     g.touched.add(cell.step);
     const filled = current().has(cellKey(cell.pitch, cell.step));
-    if (g.mode === 'paint' && !filled) editNotes('Schritt setzen', (n) => setStep(n, cell.pitch, cell.step, g.v0));
-    if (g.mode === 'erase' && filled) editNotes('Schritt löschen', (n) => setStep(n, cell.pitch, cell.step, null));
+    if (g.mode === 'paint' && !filled) editNotes('Set step', (n) => setStep(n, cell.pitch, cell.step, g.v0));
+    if (g.mode === 'erase' && filled) editNotes('Clear step', (n) => setStep(n, cell.pitch, cell.step, null));
   }
 
   function onPointerUp() {
     const g = gesture.current;
     gesture.current = null;
     if (!g) return;
-    if (g.mode === 'pending') editNotes('Schritt löschen', (n) => setStep(n, g.pitch, g.step, null));
+    if (g.mode === 'pending') editNotes('Clear step', (n) => setStep(n, g.pitch, g.step, null));
     const many = g.touched.size > 1;
     const label = {
-      paint: many ? 'Schritte setzen' : 'Schritt setzen',
-      erase: 'Schritte löschen',
-      pending: 'Schritt löschen',
-      velocity: 'Anschlag ändern',
+      paint: many ? 'Set steps' : 'Set step',
+      erase: 'Clear steps',
+      pending: 'Clear step',
+      velocity: 'Change velocity',
     }[g.mode];
     projectStore.getState().commit(label);
   }
@@ -187,7 +187,7 @@ export function StepSequencer() {
         onContextMenu={(e) => e.preventDefault()}
       >
         <div className="ss-corner" ref={headRef}>
-          Takt
+          Bar
         </div>
         {Array.from({ length: bars }, (_, b) => (
           <div key={`bar${b}`} className="ss-bar" style={{ gridColumn: `span ${perBar}` }}>
@@ -218,7 +218,7 @@ function Row({
 }) {
   return (
     <>
-      <button className="ss-head" onClick={() => onPreview(voice.pitch, 0.9)} title={`${voice.label} anhören`}>
+      <button className="ss-head" onClick={() => onPreview(voice.pitch, 0.9)} title={`Listen to ${voice.label}`}>
         {voice.label}
       </button>
       {Array.from({ length: steps }, (_, step) => {
@@ -236,7 +236,7 @@ function Row({
             data-pitch={voice.pitch}
             data-step={step}
             role="gridcell"
-            aria-label={`${voice.label}, Schritt ${step + 1}`}
+            aria-label={`${voice.label}, step ${step + 1}`}
             aria-pressed={!!note}
           >
             {note && <span className="ss-vel" style={{ height: `${Math.round(note.velocity * 100)}%` }} />}

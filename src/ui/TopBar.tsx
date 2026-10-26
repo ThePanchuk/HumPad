@@ -18,33 +18,33 @@ export function TopBar() {
       </div>
       <input
         className="project-name"
-        aria-label="Projektname"
+        aria-label="Project name"
         value={name}
         onChange={(e) => cmd.renameProject(e.target.value)}
       />
       {dirty && (
-        <span className="dirty" title="Ungespeicherte Änderungen">
+        <span className="dirty" title="Unsaved changes">
           ●
         </span>
       )}
       <div className="group">
-        <button className="btn" onClick={() => void cmd.newProject()} title="Neues Projekt">
-          <Icon name="file" /> <span className="lbl">Neu</span>
+        <button className="btn" onClick={() => void cmd.newProject()} title="New project">
+          <Icon name="file" /> <span className="lbl">New</span>
         </button>
-        <button className="btn" onClick={() => void cmd.openProject()} title="Projekt öffnen (Strg+O)">
-          <Icon name="open" /> <span className="lbl">Öffnen</span>
+        <button className="btn" onClick={() => void cmd.openProject()} title="Open project (Ctrl+O)">
+          <Icon name="open" /> <span className="lbl">Open</span>
         </button>
-        <button className="btn" onClick={() => void cmd.saveProject()} title="Speichern (Strg+S)">
-          <Icon name="save" /> <span className="lbl">Speichern</span>
+        <button className="btn" onClick={() => void cmd.saveProject()} title="Save (Ctrl+S)">
+          <Icon name="save" /> <span className="lbl">Save</span>
         </button>
-        <button className="btn" onClick={openExport} title="Als WAV, MP3 oder MIDI exportieren">
+        <button className="btn" onClick={openExport} title="Export as WAV, MP3 or MIDI">
           <Icon name="download" /> <span className="lbl">Export</span>
         </button>
-        <button className="btn icon" onClick={() => void openSnapshots()} title="Automatische Sicherungen im Browser" aria-label="Automatische Sicherungen">
+        <button className="btn icon" onClick={() => void openSnapshots()} title="Automatic backups in the browser" aria-label="Automatic backups">
           <Icon name="history" />
         </button>
-        <button className="btn ghost desktop-only" onClick={() => void cmd.saveProject(true)} title="Speichern unter (Strg+Umschalt+S)">
-          Speichern unter…
+        <button className="btn ghost desktop-only" onClick={() => void cmd.saveProject(true)} title="Save as (Ctrl+Shift+S)">
+          Save as…
         </button>
       </div>
       <div className="group">
@@ -52,8 +52,8 @@ export function TopBar() {
           className="btn icon"
           onClick={cmd.undo}
           disabled={!undoLabel}
-          title={undoLabel ? `Rückgängig: ${undoLabel} (Strg+Z)` : 'Nichts rückgängig zu machen'}
-          aria-label="Rückgängig"
+          title={undoLabel ? `Undo: ${undoLabel} (Ctrl+Z)` : 'Nothing to undo'}
+          aria-label="Undo"
         >
           <Icon name="undo" />
         </button>
@@ -61,8 +61,8 @@ export function TopBar() {
           className="btn icon"
           onClick={cmd.redo}
           disabled={!redoLabel}
-          title={redoLabel ? `Wiederholen: ${redoLabel} (Strg+Y)` : 'Nichts zu wiederholen'}
-          aria-label="Wiederholen"
+          title={redoLabel ? `Redo: ${redoLabel} (Ctrl+Y)` : 'Nothing to redo'}
+          aria-label="Redo"
         >
           <Icon name="redo" />
         </button>

@@ -63,7 +63,7 @@ export class MicRecorder {
   /** Fragt das Mikrofon an (Browser-Rückfrage). Wirft MicUnavailableError mit verständlicher Meldung. */
   static async open(): Promise<MicRecorder> {
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new MicUnavailableError('Dieser Browser bietet hier keinen Mikrofonzugriff an.');
+      throw new MicUnavailableError('This browser does not offer microphone access here.');
     }
     let stream: MediaStream;
     try {
@@ -74,10 +74,10 @@ export class MicRecorder {
       const name = (e as DOMException).name;
       throw new MicUnavailableError(
         name === 'NotAllowedError' || name === 'SecurityError'
-          ? 'Der Mikrofonzugriff wurde nicht erlaubt.'
+          ? 'Microphone access was not allowed.'
           : name === 'NotFoundError'
-            ? 'Es wurde kein Mikrofon gefunden.'
-            : `Mikrofon konnte nicht geöffnet werden (${name}).`,
+            ? 'No microphone was found.'
+            : `The microphone could not be opened (${name}).`,
       );
     }
     await Tone.start();

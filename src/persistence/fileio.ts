@@ -15,7 +15,7 @@ type PickerWindow = Window & {
   showOpenFilePicker?: (opts: unknown) => Promise<FileHandleLike[]>;
 };
 
-const FILE_TYPES = [{ description: 'HumPad-Projekt', accept: { 'application/json': ['.humpad.json', '.json'] } }];
+const FILE_TYPES = [{ description: 'HumPad project', accept: { 'application/json': ['.humpad.json', '.json'] } }];
 
 let currentHandle: FileHandleLike | null = null;
 
@@ -52,7 +52,7 @@ export async function saveProjectFile(project: Project, saveAs = false): Promise
   const data = serializeProject(project);
   if (inArtifact()) {
     const downloads = await artifactDownloads();
-    if (!downloads) throw new Error('Speichern ist in dieser Ansicht nicht verfügbar.');
+    if (!downloads) throw new Error('Saving is not available in this view.');
     try {
       await downloads.save({ filename: fileNameFor(project), data });
       return fileNameFor(project);
@@ -130,7 +130,7 @@ export async function saveBinaryFile(filename: string, data: Uint8Array | ArrayB
   const w = window as PickerWindow;
   if (inArtifact()) {
     const downloads = await artifactDownloads();
-    if (!downloads) throw new Error('Speichern ist in dieser Ansicht nicht verfügbar.');
+    if (!downloads) throw new Error('Saving is not available in this view.');
     const { zipFiles } = await import('../export/zip');
     const zipName = `${filename.replace(/\.[^.]+$/, '')}.zip`;
     const zip = zipFiles([{ name: filename, data: bytes }]);

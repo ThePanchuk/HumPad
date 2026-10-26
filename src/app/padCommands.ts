@@ -29,7 +29,7 @@ export function togglePadKey(digit: number): void {
 }
 
 export function setPadStartMode(clipId: string, mode: PadMode): void {
-  ps().dispatch(mode === 'sync' ? 'Pad: synchron starten' : 'Pad: von vorn starten', (p) => setPadMode(p, clipId, mode));
+  ps().dispatch(mode === 'sync' ? 'Pad: start in sync' : 'Pad: start from the top', (p) => setPadMode(p, clipId, mode));
 }
 
 export function setBank(bank: number): void {
@@ -47,12 +47,12 @@ export async function togglePerformance(): Promise<void> {
   if (!engine.performanceRunning) {
     await engine.startPads();
     engine.startPerformance();
-    status('Performance-Aufnahme beginnt mit dem nächsten Takt – schalte jetzt deine Pads');
+    status('Performance recording starts with the next bar – switch your pads now');
     return;
   }
   const res = engine.stopPerformance();
   if (!res) {
-    status('Performance-Aufnahme abgebrochen (noch nicht begonnen)');
+    status('Performance recording cancelled (had not started yet)');
     return;
   }
   const project = ps().project;
@@ -67,14 +67,14 @@ export async function togglePerformance(): Promise<void> {
     songStart,
   );
   if (placements.length === 0) {
-    status('In der Performance lief kein Pad – nichts übernommen');
+    status('No pad played during the performance – nothing taken over');
     return;
   }
-  ps().dispatch('Performance übernehmen', (p) => {
+  ps().dispatch('Take over performance', (p) => {
     for (const pl of placements) p.arrangement.push({ id: createId('p'), ...pl });
   });
   const bars = Math.round((res.to - res.from) / bar);
-  status(`Performance (${bars} Takte, ${placements.length} Clips) liegt in der Zeitleiste ab Takt ${songStart / bar + 1}`);
+  status(`Performance (${bars} bars, ${placements.length} clips) is in the timeline from bar ${songStart / bar + 1}`);
 }
 
 // ── Loop live einsummen ──────────────────────────────────────────────────
@@ -130,8 +130,8 @@ export async function toggleLoopRecording(): Promise<void> {
     rec = await MicRecorder.open();
   } catch (e) {
     ls().set({ phase: 'idle' });
-    const msg = e instanceof MicUnavailableError ? e.message : 'Das Mikrofon konnte nicht gestartet werden.';
-    status(`${msg} In der Pad-Ansicht geht Einsummen nur mit Mikrofon.`);
+    const msg = e instanceof MicUnavailableError ? e.message : 'The microphone could not be started.';
+    status(`${msg} In the pad view, humming in only works with a microphone.`);
     return;
   }
   await engine.startPads({ forceClick: true });
@@ -178,7 +178,7 @@ export function cancelLoopRecording(): void {
   rec = null;
   restoreMonitoring();
   ls().set({ phase: 'idle', countdown: null, stopping: false });
-  status('Einsummen abgebrochen');
+  status('Humming cancelled');
 }
 
 async function finishLoopRecording(): Promise<void> {
@@ -209,12 +209,12 @@ async function finishLoopRecording(): Promise<void> {
   });
   if (result.notes.length === 0) {
     ls().set({ phase: 'idle' });
-    status('Keine Töne erkannt – etwas lauter und gleichmäßiger summen („mmm“ oder „duu“).');
+    status('No notes detected – hum a little louder and steadier (“mmm” or “doo”).');
     return;
   }
   const created = { clipId: '' };
   const n = project.tracks.filter((t) => t.name.startsWith('Loop')).length + 1;
-  ps().dispatch('Loop eingesummt', (p) => {
+  ps().dispatch('Hum loop', (p) => {
     freezePads(p); // neuer Clip landet auf dem nächsten freien Pad
     const ids = addInstrumentTrack(p, presetId, bars);
     p.tracks.find((t) => t.id === ids.trackId)!.name = `Loop ${n}`;
@@ -230,5 +230,5 @@ async function finishLoopRecording(): Promise<void> {
   const index = padList(ps().project).findIndex((s) => s.clipId === created.clipId);
   setBank(Math.floor(index / PADS_PER_BANK));
   ls().set({ phase: 'idle' });
-  status(`Loop ${n} (${bars} Takt${bars === 1 ? '' : 'e'}, ${result.notes.length} Noten) liegt auf Pad ${index + 1} und läuft`);
+  status(`Loop ${n} (${bars} bar${bars === 1 ? '' : 's'}, ${result.notes.length} notes) is on pad ${index + 1} and playing`);
 }

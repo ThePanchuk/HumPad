@@ -28,29 +28,29 @@ export function RollToolbar() {
   return (
     <div className="rolltools">
       <div className="field">
-        <span className="clip-title" title="Aktiver Clip">
+        <span className="clip-title" title="Active clip">
           {clipName}
         </span>
-        <NumberField label="Clip-Länge in Takten" value={clipBars} min={1} max={64} width={40} onCommit={cmd.setActiveClipBars} />
-        <span className="unit">Takte</span>
+        <NumberField label="Clip length in bars" value={clipBars} min={1} max={64} width={40} onCommit={cmd.setActiveClipBars} />
+        <span className="unit">bars</span>
       </div>
 
-      <div className="seg" role="group" aria-label="Werkzeug">
+      <div className="seg" role="group" aria-label="Tool">
         <button
           className={`btn ${tool === 'draw' ? 'on' : ''}`}
           onClick={() => set({ tool: 'draw' })}
-          title="Zeichnen (B): Klick setzt Note, Ziehen bestimmt die Länge"
+          title="Draw (B): click adds a note, dragging sets its length"
           aria-pressed={tool === 'draw'}
         >
-          <Icon name="pencil" /> <span className="lbl">Zeichnen</span>
+          <Icon name="pencil" /> <span className="lbl">Draw</span>
         </button>
         <button
           className={`btn ${tool === 'select' ? 'on' : ''}`}
           onClick={() => set({ tool: 'select' })}
-          title="Auswählen (V): Rahmen ziehen, Doppelklick setzt Note"
+          title="Select (V): drag a box, double-click adds a note"
           aria-pressed={tool === 'select'}
         >
-          <Icon name="select" /> <span className="lbl">Auswählen</span>
+          <Icon name="select" /> <span className="lbl">Select</span>
         </button>
       </div>
 
@@ -58,13 +58,13 @@ export function RollToolbar() {
         className="btn"
         onClick={cmd.deleteSelection}
         disabled={selCount === 0}
-        title="Ausgewählte Noten löschen (Entf)"
+        title="Delete selected notes (Del)"
       >
-        <Icon name="trash" /> <span className="lbl">Löschen</span>
+        <Icon name="trash" /> <span className="lbl">Delete</span>
       </button>
 
       <div className="field">
-        <label htmlFor="grid">Raster</label>
+        <label htmlFor="grid">Grid</label>
         <select id="grid" value={grid} onChange={(e) => set({ grid: e.target.value as GridId })}>
           {GRIDS.map((g) => (
             <option key={g.id} value={g.id}>
@@ -76,15 +76,15 @@ export function RollToolbar() {
           className={`btn icon toggle ${snap ? 'on' : ''}`}
           onClick={() => set({ snap: !snap })}
           aria-pressed={snap}
-          title="Am Raster einrasten (Alt beim Ziehen kehrt es um)"
-          aria-label="Einrasten"
+          title="Snap to grid (Alt while dragging inverts it)"
+          aria-label="Snap"
         >
           <Icon name="magnet" />
         </button>
       </div>
 
       <div className="field quant">
-        <label htmlFor="qstrength">Stärke</label>
+        <label htmlFor="qstrength">Strength</label>
         <input
           id="qstrength"
           type="range"
@@ -94,18 +94,18 @@ export function RollToolbar() {
           value={Math.round(strength * 100)}
           onChange={(e) => set({ quantizeStrength: Number(e.target.value) / 100 })}
         />
-        <span className="unit pct">{Math.round(strength * 100)} %</span>
-        <label className="check" title="Auch Notenenden ausrichten">
+        <span className="unit pct">{Math.round(strength * 100)}%</span>
+        <label className="check" title="Also align note ends">
           <input type="checkbox" checked={ends} onChange={(e) => set({ quantizeEnds: e.target.checked })} />
-          Enden
+          Ends
         </label>
-        <button className="btn" onClick={cmd.quantize} title="Quantisieren (Q) – Auswahl oder alle Noten">
-          <Icon name="wand" /> Quantisieren{selCount ? ` (${selCount})` : ''}
+        <button className="btn" onClick={cmd.quantize} title="Quantize (Q) – selection or all notes">
+          <Icon name="wand" /> Quantize{selCount ? ` (${selCount})` : ''}
         </button>
       </div>
 
       <div className="field">
-        <label htmlFor="keyroot">Tonart</label>
+        <label htmlFor="keyroot">Key</label>
         <select
           id="keyroot"
           value={key.root}
@@ -118,7 +118,7 @@ export function RollToolbar() {
           ))}
         </select>
         <select
-          aria-label="Tonleiter"
+          aria-label="Scale"
           value={key.scale}
           onChange={(e) => cmd.setKey({ ...key, scale: e.target.value as ScaleId })}
         >
@@ -128,16 +128,16 @@ export function RollToolbar() {
             </option>
           ))}
         </select>
-        <label className="check" title="Töne der Tonleiter hervorheben">
+        <label className="check" title="Highlight the notes of the scale">
           <input type="checkbox" checked={showScale} onChange={(e) => set({ showScale: e.target.checked })} />
-          anzeigen
+          show
         </label>
       </div>
 
       {hasCurve && (
-        <label className="check" title="Gesummte Tonhöhe als Linie hinter den Noten zeigen">
+        <label className="check" title="Show the hummed pitch as a line behind the notes">
           <input type="checkbox" checked={showCurve} onChange={(e) => set({ showPitchCurve: e.target.checked })} />
-          Kurve
+          Curve
         </label>
       )}
 
@@ -145,16 +145,16 @@ export function RollToolbar() {
         <button
           className="btn icon"
           onClick={() => set({ zoomX: Math.max(12, uiStore.getState().zoomX / 1.25) })}
-          title="Herauszoomen (−, Strg+Mausrad)"
-          aria-label="Herauszoomen"
+          title="Zoom out (−, Ctrl+mouse wheel)"
+          aria-label="Zoom out"
         >
           <Icon name="minus" />
         </button>
         <button
           className="btn icon"
           onClick={() => set({ zoomX: Math.min(960, uiStore.getState().zoomX * 1.25) })}
-          title="Hineinzoomen (+, Strg+Mausrad)"
-          aria-label="Hineinzoomen"
+          title="Zoom in (+, Ctrl+mouse wheel)"
+          aria-label="Zoom in"
         >
           <Icon name="plus" />
         </button>

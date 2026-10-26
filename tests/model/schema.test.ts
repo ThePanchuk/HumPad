@@ -20,9 +20,9 @@ describe('Projekt laden/speichern', () => {
     const p = JSON.parse(serializeProject(createProject()));
     const clip = Object.values(p.clips)[0] as { trackId: string };
     clip.trackId = 'gibtsnicht';
-    expect(() => parseProject(p)).toThrow(/Spur existiert nicht/);
+    expect(() => parseProject(p)).toThrow(/track does not exist/);
   });
   it('lehnt unbekannte Versionen ab', () => {
-    expect(() => parseProject({ version: 2 })).toThrow(/Version 2/);
+    expect(() => parseProject({ version: 2 })).toThrow(/version 2/);
   });
 });

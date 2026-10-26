@@ -24,7 +24,7 @@ export function arrGridTicks(grid: ArrGrid = ui().arrGrid): Tick {
 export function setLoopRange(a: Tick, b: Tick): void {
   const start = Math.max(0, Math.min(a, b));
   const end = Math.max(a, b);
-  ps().dispatch('Loop-Bereich setzen', (p) => {
+  ps().dispatch('Set loop range', (p) => {
     p.loop = { enabled: true, start, end };
   });
   restartIfPlaying();
@@ -53,7 +53,7 @@ export function selectAllPlacements(): void {
 export function deleteSelectedPlacements(): void {
   const ids = ui().arrSelection;
   if (ids.size === 0) return;
-  ps().dispatch(ids.size === 1 ? 'Clip aus Zeitleiste entfernen' : 'Clips aus Zeitleiste entfernen', (p) =>
+  ps().dispatch(ids.size === 1 ? 'Remove clip from timeline' : 'Remove clips from timeline', (p) =>
     deletePlacements(p, ids),
   );
   ui().set({ arrSelection: new Set() });
@@ -63,7 +63,7 @@ export function duplicateSelectedPlacements(): void {
   const ids = ui().arrSelection;
   if (ids.size === 0) return;
   const out = { ids: [] as string[] };
-  ps().dispatch('In Zeitleiste duplizieren', (p) => {
+  ps().dispatch('Duplicate in timeline', (p) => {
     out.ids = duplicatePlacements(p, ids, arrGridTicks('bar'));
   });
   ui().set({ arrSelection: new Set(out.ids) });
@@ -76,7 +76,7 @@ export function newClipOnActiveTrack(): void {
   if (!trackId) return;
   const track = ps().project.tracks.find((t) => t.id === trackId);
   const created = { id: '' };
-  ps().dispatch('Neuer Clip', (p) => {
+  ps().dispatch('New clip', (p) => {
     created.id = addClip(p, trackId, track?.kind === 'drums' ? 2 : 4);
   });
   selectClip(created.id);
@@ -86,7 +86,7 @@ export function duplicateActiveClip(): void {
   const clip = activeClip();
   if (!clip) return;
   const created = { id: '' };
-  ps().dispatch('Clip duplizieren', (p) => {
+  ps().dispatch('Duplicate clip', (p) => {
     created.id = duplicateClip(p, clip.id);
   });
   selectClip(created.id);
@@ -94,7 +94,7 @@ export function duplicateActiveClip(): void {
 
 export function renameClip(clipId: ClipId, name: string): void {
   ps().dispatch(
-    'Clip umbenennen',
+    'Rename clip',
     (p) => {
       if (p.clips[clipId]) p.clips[clipId].name = name;
     },
@@ -108,14 +108,14 @@ export async function deleteActiveClip(): Promise<void> {
   const p = ps().project;
   const siblings = Object.values(p.clips).filter((c) => c.trackId === clip.trackId);
   if (siblings.length <= 1) {
-    ui().set({ status: 'Der letzte Clip einer Spur kann nicht gelöscht werden.' });
+    ui().set({ status: 'The last clip of a track cannot be deleted.' });
     return;
   }
   const uses = p.arrangement.filter((pl) => pl.clipId === clip.id).length;
-  if (uses > 0 && !(await askConfirm(`„${clip.name}“ ist ${uses}× in der Zeitleiste. Clip und Platzierungen löschen?`, 'Löschen', { danger: true }))) {
+  if (uses > 0 && !(await askConfirm(`“${clip.name}” is used ${uses}× in the timeline. Delete the clip and its placements?`, 'Delete', { danger: true }))) {
     return;
   }
-  ps().dispatch('Clip löschen', (d) => {
+  ps().dispatch('Delete clip', (d) => {
     deleteClip(d, clip.id);
   });
   const next = siblings.find((c) => c.id !== clip.id)!;

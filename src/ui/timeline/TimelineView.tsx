@@ -7,15 +7,15 @@ import { Icon, type IconName } from '../common/Icon';
 import { Timeline } from './Timeline';
 
 const TOOLS: { id: ArrTool; label: string; icon: IconName; hint: string }[] = [
-  { id: 'pointer', label: 'Zeiger', icon: 'cursor', hint: 'Klick in Spur: Clip setzen · Ziehen: verschieben (Strg: kopieren) · Ränder: trimmen · Doppelklick: öffnen' },
-  { id: 'stretch', label: 'Strecken', icon: 'stretch', hint: 'Clip länger ziehen = langsamer, kürzer = schneller (Tonhöhe bleibt)' },
-  { id: 'cut', label: 'Schneiden', icon: 'scissors', hint: 'Klick teilt den Clip · Ziehen entfernt einen Bereich' },
-  { id: 'trim', label: 'Trimmen', icon: 'trim', hint: 'Anfang oder Ende kürzen, ohne das Tempo zu ändern' },
-  { id: 'erase', label: 'Radierer', icon: 'eraser', hint: 'Klick oder Ziehen entfernt Clips aus der Zeitleiste' },
+  { id: 'pointer', label: 'Pointer', icon: 'cursor', hint: 'Click in a track: place clip · Drag: move (Ctrl: copy) · Edges: trim · Double-click: open' },
+  { id: 'stretch', label: 'Stretch', icon: 'stretch', hint: 'Drag a clip longer = slower, shorter = faster (pitch stays)' },
+  { id: 'cut', label: 'Cut', icon: 'scissors', hint: 'Click splits the clip · Drag removes a range' },
+  { id: 'trim', label: 'Trim', icon: 'trim', hint: 'Shorten the start or end without changing the tempo' },
+  { id: 'erase', label: 'Eraser', icon: 'eraser', hint: 'Click or drag removes clips from the timeline' },
 ];
 
 const GRIDS: { id: ArrGrid; label: string }[] = [
-  { id: 'bar', label: 'Takt' },
+  { id: 'bar', label: 'Bar' },
   { id: '1/4', label: '1/4' },
   { id: '1/8', label: '1/8' },
   { id: '1/16', label: '1/16' },
@@ -23,7 +23,7 @@ const GRIDS: { id: ArrGrid; label: string }[] = [
 
 export const TIMELINE_HINT = (tool: ArrTool, automation = false) =>
   automation
-    ? 'Lautstärke: Klick setzt einen Punkt · Ziehen verschiebt · Doppelklick oder Rechtsklick löscht · Alt: ohne Raster'
+    ? 'Volume: click adds a point · Drag moves · Double-click or right-click deletes · Alt: no snapping'
     : TOOLS.find((t) => t.id === tool)!.hint;
 
 export function TimelineView() {
@@ -49,11 +49,11 @@ function TimelineToolbar() {
         className={`btn toggle ${showAutomation ? 'on' : ''}`}
         aria-pressed={showAutomation}
         onClick={() => set({ showAutomation: !showAutomation })}
-        title="Lautstärke-Kurven zeigen und bearbeiten (Fades): Klick setzt Punkt, Ziehen verschiebt, Doppel-/Rechtsklick löscht"
+        title="Show and edit volume curves (fades): click adds a point, drag moves, double-/right-click deletes"
       >
-        <Icon name="automation" /> <span className="lbl">Lautstärke</span>
+        <Icon name="automation" /> <span className="lbl">Volume</span>
       </button>
-      <div className="seg" role="group" aria-label="Werkzeug">
+      <div className="seg" role="group" aria-label="Tool">
         {TOOLS.map((t) => (
           <button
             key={t.id}
@@ -67,7 +67,7 @@ function TimelineToolbar() {
         ))}
       </div>
       <div className="field">
-        <label htmlFor="arr-grid">Raster</label>
+        <label htmlFor="arr-grid">Grid</label>
         <select id="arr-grid" value={grid} onChange={(e) => set({ arrGrid: e.target.value as ArrGrid })}>
           {GRIDS.map((g) => (
             <option key={g.id} value={g.id}>
@@ -76,30 +76,30 @@ function TimelineToolbar() {
           ))}
         </select>
       </div>
-      <label className="check" title="Strecken und Stauchen auf ganze Takte einrasten (Alt beim Ziehen hebt es auf)">
+      <label className="check" title="Snap stretching and squeezing to whole bars (Alt while dragging overrides it)">
         <input type="checkbox" checked={stretchBars} onChange={(e) => set({ stretchBars: e.target.checked })} />
-        Strecken auf Takte
+        Stretch to bars
       </label>
-      <button className="btn" onClick={arr.duplicateSelectedPlacements} disabled={selCount === 0} title="Auswahl dahinter wiederholen (Strg+D)">
-        <Icon name="copy" /> <span className="lbl">Duplizieren</span>
+      <button className="btn" onClick={arr.duplicateSelectedPlacements} disabled={selCount === 0} title="Repeat the selection after itself (Ctrl+D)">
+        <Icon name="copy" /> <span className="lbl">Duplicate</span>
       </button>
-      <button className="btn" onClick={arr.deleteSelectedPlacements} disabled={selCount === 0} title="Auswahl aus der Zeitleiste entfernen (Entf)">
-        <Icon name="trash" /> <span className="lbl">Entfernen</span>
+      <button className="btn" onClick={arr.deleteSelectedPlacements} disabled={selCount === 0} title="Remove the selection from the timeline (Del)">
+        <Icon name="trash" /> <span className="lbl">Remove</span>
       </button>
       <div className="field zoom">
         <button
           className="btn icon"
           onClick={() => set({ arrZoom: Math.max(4, uiStore.getState().arrZoom / 1.25) })}
-          aria-label="Herauszoomen"
-          title="Herauszoomen (Strg+Mausrad)"
+          aria-label="Zoom out"
+          title="Zoom out (Ctrl+mouse wheel)"
         >
           <Icon name="minus" />
         </button>
         <button
           className="btn icon"
           onClick={() => set({ arrZoom: Math.min(240, uiStore.getState().arrZoom * 1.25) })}
-          aria-label="Hineinzoomen"
-          title="Hineinzoomen (Strg+Mausrad)"
+          aria-label="Zoom in"
+          title="Zoom in (Ctrl+mouse wheel)"
         >
           <Icon name="plus" />
         </button>
@@ -121,8 +121,8 @@ function ClipStrip() {
 
   return (
     <div className="clipstrip" style={{ '--track': track.color } as React.CSSProperties}>
-      <span className="clipstrip-label">Clips von {track.name}</span>
-      <div className="clipstrip-list" role="listbox" aria-label="Clips der Spur">
+      <span className="clipstrip-label">Clips of {track.name}</span>
+      <div className="clipstrip-list" role="listbox" aria-label="Clips of the track">
         {list.map((c) => {
           const uses = usage.filter((pl) => pl.clipId === c.id).length;
           const active = c.id === activeClipId;
@@ -134,14 +134,14 @@ function ClipStrip() {
               className={`clipchip ${active ? 'on' : ''}`}
               onClick={() => selectClip(c.id)}
               onDoubleClick={() => selectClip(c.id, true)}
-              title="Klick: wählen (wird beim Klicken in die Spur gesetzt) · Doppelklick: im Editor öffnen"
+              title="Click: select (placed when you click in the track) · Double-click: open in the editor"
             >
               {editing === c.id ? (
                 <input
                   className="track-name-input"
                   autoFocus
                   defaultValue={c.name}
-                  aria-label="Clipname"
+                  aria-label="Clip name"
                   onClick={(e) => e.stopPropagation()}
                   onBlur={(e) => {
                     const v = e.target.value.trim();
@@ -156,7 +156,7 @@ function ClipStrip() {
               ) : (
                 <span className="clipchip-name">{c.name}</span>
               )}
-              <span className="clipchip-uses" title={`${uses}× in der Zeitleiste`}>
+              <span className="clipchip-uses" title={`${uses}× in the timeline`}>
                 {uses > 0 ? `${uses}×` : '–'}
               </span>
             </div>
@@ -164,21 +164,21 @@ function ClipStrip() {
         })}
       </div>
       <div className="group">
-        <button className="btn small" onClick={arr.newClipOnActiveTrack} title="Neuer leerer Clip auf dieser Spur">
-          <Icon name="plus" size={16} /> <span className="lbl">Neu</span>
+        <button className="btn small" onClick={arr.newClipOnActiveTrack} title="New empty clip on this track">
+          <Icon name="plus" size={16} /> <span className="lbl">New</span>
         </button>
-        <button className="btn small" onClick={arr.duplicateActiveClip} title="Gewählten Clip kopieren (eigene Noten)">
-          <Icon name="copy" size={16} /> <span className="lbl">Kopie</span>
+        <button className="btn small" onClick={arr.duplicateActiveClip} title="Copy the selected clip (with its own notes)">
+          <Icon name="copy" size={16} /> <span className="lbl">Copy</span>
         </button>
         <button
           className="btn small"
           onClick={() => activeClipId && setEditing(activeClipId)}
-          title="Gewählten Clip umbenennen"
-          aria-label="Clip umbenennen"
+          title="Rename the selected clip"
+          aria-label="Rename clip"
         >
           <Icon name="pencil" size={16} />
         </button>
-        <button className="btn small" onClick={() => void arr.deleteActiveClip()} title="Gewählten Clip löschen" aria-label="Clip löschen">
+        <button className="btn small" onClick={() => void arr.deleteActiveClip()} title="Delete the selected clip" aria-label="Delete clip">
           <Icon name="trash" size={16} />
         </button>
       </div>

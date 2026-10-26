@@ -11,12 +11,12 @@ import { engine, projectStore, uiStore } from './singletons';
 export type ExportFormat = 'wav16' | 'wav24' | 'mp3-128' | 'mp3-192' | 'mp3-320' | 'midi';
 
 export const FORMATS: { id: ExportFormat; label: string; hint: string }[] = [
-  { id: 'wav16', label: 'WAV 16 Bit', hint: 'Unkomprimiert, CD-Qualität – für alles geeignet' },
-  { id: 'wav24', label: 'WAV 24 Bit', hint: 'Unkomprimiert, mehr Reserve zum Weiterbearbeiten' },
-  { id: 'mp3-128', label: 'MP3 128 kbit/s', hint: 'Klein, gut zum Verschicken' },
-  { id: 'mp3-192', label: 'MP3 192 kbit/s', hint: 'Guter Kompromiss' },
-  { id: 'mp3-320', label: 'MP3 320 kbit/s', hint: 'Beste MP3-Qualität' },
-  { id: 'midi', label: 'MIDI', hint: 'Nur Noten – zum Weiterbearbeiten in anderen Programmen (Drums auf Kanal 10)' },
+  { id: 'wav16', label: 'WAV 16-bit', hint: 'Uncompressed, CD quality – suits everything' },
+  { id: 'wav24', label: 'WAV 24-bit', hint: 'Uncompressed, more headroom for further editing' },
+  { id: 'mp3-128', label: 'MP3 128 kbit/s', hint: 'Small, good for sending' },
+  { id: 'mp3-192', label: 'MP3 192 kbit/s', hint: 'Good compromise' },
+  { id: 'mp3-320', label: 'MP3 320 kbit/s', hint: 'Best MP3 quality' },
+  { id: 'midi', label: 'MIDI', hint: 'Notes only – for editing in other programs (drums on channel 10)' },
 ];
 
 export interface ExportState {
@@ -66,13 +66,13 @@ export async function runExport(): Promise<void> {
     es().set({
       error:
         which === 'song'
-          ? 'Die Zeitleiste ist leer. Lege zuerst Clips in die Zeitleiste – oder exportiere den Loop-Bereich.'
-          : 'Es ist kein Loop-Bereich gesetzt.',
+          ? 'The timeline is empty. Place clips in the timeline first – or export the loop range.'
+          : 'No loop range is set.',
     });
     return;
   }
   if (p.arrangement.length === 0) {
-    es().set({ error: 'Die Zeitleiste ist leer – im Loop-Bereich liegt nichts zum Exportieren.' });
+    es().set({ error: 'The timeline is empty – there is nothing to export in the loop range.' });
     return;
   }
   engine.stop();
@@ -101,9 +101,9 @@ export async function runExport(): Promise<void> {
     es().set({ phase: 'idle' });
     if (name) {
       es().set({ open: false });
-      uiStore.getState().set({ status: `Exportiert: ${name}` });
+      uiStore.getState().set({ status: `Exported: ${name}` });
     }
   } catch (e) {
-    es().set({ phase: 'idle', error: `Export fehlgeschlagen: ${e instanceof Error ? e.message : String(e)}` });
+    es().set({ phase: 'idle', error: `Export failed: ${e instanceof Error ? e.message : String(e)}` });
   }
 }

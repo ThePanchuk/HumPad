@@ -10,8 +10,8 @@ import { Icon } from '../common/Icon';
 // Mixer: Kanalzüge (Lautstärke, Panorama, Stumm/Solo, Pegel) und darunter die
 // Effektkette der gewählten Spur. Pegel werden per rAF direkt ins DOM geschrieben.
 
-const dbText = (db: number) => (db <= MIN_DB ? '−∞' : `${db > 0 ? '+' : db < 0 ? '−' : ''}${Math.abs(db).toFixed(1).replace('.', ',')} dB`);
-const panText = (pan: number) => (Math.abs(pan) < 0.01 ? 'Mitte' : pan < 0 ? `L ${Math.round(-pan * 100)}` : `R ${Math.round(pan * 100)}`);
+const dbText = (db: number) => (db <= MIN_DB ? '−∞' : `${db > 0 ? '+' : db < 0 ? '−' : ''}${Math.abs(db).toFixed(1)} dB`);
+const panText = (pan: number) => (Math.abs(pan) < 0.01 ? 'Center' : pan < 0 ? `L ${Math.round(-pan * 100)}` : `R ${Math.round(pan * 100)}`);
 /** Pegel −60…0 dBFS → Füllhöhe 0…100 %. */
 const meterPct = (db: number) => Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
 
@@ -47,16 +47,16 @@ export function MixerView() {
 
   return (
     <div className="editor mixer-view">
-      <div className="strips" role="list" aria-label="Kanalzüge">
+      <div className="strips" role="list" aria-label="Channel strips">
         {tracks.map((t) => (
           <Strip key={t.id} track={t} active={t.id === active?.id} meterRef={meterRef(t.id)} />
         ))}
         <div className="strip master" role="listitem">
           <div className="strip-name">Master</div>
-          <div className="strip-fx-count" title="Schützt vor Übersteuerung">
+          <div className="strip-fx-count" title="Protects against clipping">
             Limiter −1 dB
           </div>
-          <Fader value={masterDb} label="Master-Lautstärke" onChange={mix.setMaster} meterRef={meterRef('master')} />
+          <Fader value={masterDb} label="Master volume" onChange={mix.setMaster} meterRef={meterRef('master')} />
           <div className="strip-db">{dbText(masterDb)}</div>
         </div>
       </div>
@@ -77,16 +77,16 @@ function Strip({ track, active, meterRef }: { track: Track; active: boolean; met
       <div className="strip-name" title={track.name}>
         {track.name}
       </div>
-      <div className="strip-fx-count" title="Aktive Effekte">
-        {fxOn ? `${fxOn} Effekt${fxOn === 1 ? '' : 'e'}` : 'keine Effekte'}
+      <div className="strip-fx-count" title="Active effects">
+        {fxOn ? `${fxOn} effect${fxOn === 1 ? '' : 's'}` : 'no effects'}
       </div>
-      <Fader value={track.volumeDb} label={`Lautstärke ${track.name}`} onChange={(v) => mix.setVolume(track.id, v)} meterRef={meterRef} />
+      <Fader value={track.volumeDb} label={`Volume ${track.name}`} onChange={(v) => mix.setVolume(track.id, v)} meterRef={meterRef} />
       <div className="strip-db">{dbText(track.volumeDb)}</div>
       <input
         type="range"
         className="pan"
-        aria-label={`Panorama ${track.name}`}
-        title="Panorama (Doppelklick: Mitte)"
+        aria-label={`Pan ${track.name}`}
+        title="Pan (double-click: center)"
         min={-1}
         max={1}
         step={0.05}
@@ -101,7 +101,7 @@ function Strip({ track, active, meterRef }: { track: Track; active: boolean; met
           className={`btn tiny ${track.mute ? 'on mute' : ''}`}
           aria-pressed={track.mute}
           onClick={() => toggleTrackFlag(track.id, 'mute')}
-          title="Stumm"
+          title="Mute"
         >
           M
         </button>
@@ -138,7 +138,7 @@ function Fader({
         type="range"
         className="fader"
         aria-label={label}
-        title={`${label} (Doppelklick: 0 dB)`}
+        title={`${label} (double-click: 0 dB)`}
         min={MIN_DB}
         max={MAX_DB}
         step={0.5}
@@ -154,19 +154,19 @@ function EffectPanel({ track }: { track: Track }) {
   const [fadeBars, setFadeBars] = useState(2);
   const hasAutomation = track.automation.volume.length > 0;
   return (
-    <section className="fx-panel" aria-label={`Effekte für ${track.name}`} style={{ '--track': track.color } as React.CSSProperties}>
+    <section className="fx-panel" aria-label={`Effects for ${track.name}`} style={{ '--track': track.color } as React.CSSProperties}>
       <header className="fx-head">
         <h2>
-          Effekte <span className="for">für {track.name}</span>
+          Effects <span className="for">for {track.name}</span>
         </h2>
         <select
-          aria-label="Effekt hinzufügen"
+          aria-label="Add effect"
           value=""
           onChange={(e) => {
             if (e.target.value) mix.insertEffect(track.id, e.target.value as EffectType);
           }}
         >
-          <option value="">+ Effekt hinzufügen…</option>
+          <option value="">+ Add effect…</option>
           {EFFECTS.map((d) => (
             <option key={d.type} value={d.type}>
               {d.label} – {d.description}
@@ -175,26 +175,26 @@ function EffectPanel({ track }: { track: Track }) {
         </select>
         <div className="fx-fades">
           <span className="rec-label">Fade</span>
-          <select aria-label="Fade-Länge" value={fadeBars} onChange={(e) => setFadeBars(Number(e.target.value))}>
+          <select aria-label="Fade length" value={fadeBars} onChange={(e) => setFadeBars(Number(e.target.value))}>
             {[1, 2, 4, 8].map((b) => (
               <option key={b} value={b}>
-                {b} Takt{b === 1 ? '' : 'e'}
+                {b} bar{b === 1 ? '' : 's'}
               </option>
             ))}
           </select>
-          <button className="btn small" onClick={() => mix.fadeIn(track.id, fadeBars)} title="Lautstärke am Anfang der Spur langsam hochfahren">
-            Fade-In
+          <button className="btn small" onClick={() => mix.fadeIn(track.id, fadeBars)} title="Slowly raise the volume at the start of the track">
+            Fade in
           </button>
-          <button className="btn small" onClick={() => mix.fadeOut(track.id, fadeBars)} title="Lautstärke am Ende der Spur langsam ausblenden">
-            Fade-Out
+          <button className="btn small" onClick={() => mix.fadeOut(track.id, fadeBars)} title="Slowly fade out the volume at the end of the track">
+            Fade out
           </button>
-          <button className="btn small ghost" onClick={() => mix.clearFades(track.id)} disabled={!hasAutomation} title="Alle Lautstärke-Punkte dieser Spur löschen">
-            Kurve löschen
+          <button className="btn small ghost" onClick={() => mix.clearFades(track.id)} disabled={!hasAutomation} title="Delete all volume points of this track">
+            Clear curve
           </button>
         </div>
       </header>
       {track.effects.length === 0 ? (
-        <p className="fx-empty">Noch keine Effekte. Probier z. B. „Hall“ für mehr Raum oder „Echo“ für Wiederholungen im Takt.</p>
+        <p className="fx-empty">No effects yet. Try e.g. “Reverb” for more space or “Echo” for repeats in time.</p>
       ) : (
         <div className="fx-list">
           {track.effects.map((e, i) => (
@@ -212,18 +212,18 @@ function EffectCard({ track, fx, first, last }: { track: Track; fx: EffectInstan
   return (
     <div className={`fx-card ${fx.enabled ? '' : 'off'}`}>
       <div className="fx-card-head">
-        <label className="check fx-toggle" title="Effekt an/aus">
+        <label className="check fx-toggle" title="Effect on/off">
           <input type="checkbox" checked={fx.enabled} onChange={() => mix.switchEffect(track.id, fx.id)} />
           <strong>{def.label}</strong>
         </label>
         <div className="group">
-          <button className="btn icon small" disabled={first} onClick={() => mix.shiftEffect(track.id, fx.id, -1)} aria-label="Früher in der Kette" title="Früher in der Kette">
+          <button className="btn icon small" disabled={first} onClick={() => mix.shiftEffect(track.id, fx.id, -1)} aria-label="Earlier in the chain" title="Earlier in the chain">
             ↑
           </button>
-          <button className="btn icon small" disabled={last} onClick={() => mix.shiftEffect(track.id, fx.id, 1)} aria-label="Später in der Kette" title="Später in der Kette">
+          <button className="btn icon small" disabled={last} onClick={() => mix.shiftEffect(track.id, fx.id, 1)} aria-label="Later in the chain" title="Later in the chain">
             ↓
           </button>
-          <button className="btn icon small" onClick={() => mix.deleteEffect(track.id, fx.id)} aria-label="Effekt entfernen" title="Effekt entfernen">
+          <button className="btn icon small" onClick={() => mix.deleteEffect(track.id, fx.id)} aria-label="Remove effect" title="Remove effect">
             <Icon name="trash" size={14} />
           </button>
         </div>
@@ -264,7 +264,7 @@ function ParamControl({ def, value, onChange }: { def: ParamDef; value: number; 
         value={toSlider(value)}
         onChange={(e) => onChange(fromSlider(Number(e.target.value)))}
         onDoubleClick={() => onChange(def.default)}
-        title="Doppelklick: Standardwert"
+        title="Double-click: default value"
       />
       <span className="fx-value">{formatParam(def, value)}</span>
     </label>

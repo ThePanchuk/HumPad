@@ -276,9 +276,9 @@ export function PianoRoll() {
 
     const hit = hitNote(v, clip.notes, x, y, e.pointerType === 'touch' ? 14 : 8);
     if (e.button === 2) {
-      ps.begin('Noten löschen');
+      ps.begin('Delete notes');
       drag.current = { kind: 'erase' };
-      if (hit) editNotes('löschen', (notes) => deleteNotes(notes, new Set([hit.note.id])));
+      if (hit) editNotes('Delete', (notes) => deleteNotes(notes, new Set([hit.note.id])));
       return;
     }
     if (e.button !== 0) return;
@@ -302,7 +302,7 @@ export function PianoRoll() {
         return;
       }
       if (hit.zone === 'end') {
-        ps.begin('Länge ändern');
+        ps.begin('Change length');
         ui.set({ selection });
         drag.current = { kind: 'resize', x0: x, orig: clip.notes, ids: selection, anchor: hit.note };
         return;
@@ -311,7 +311,7 @@ export function PianoRoll() {
       let anchor = hit.note;
       if (e.ctrlKey) {
         // Strg+Ziehen kopiert die Auswahl
-        ps.begin('Noten kopieren');
+        ps.begin('Copy notes');
         const copies = cloneNotes(
           clip.notes.filter((n) => selection.has(n.id)),
           0,
@@ -323,7 +323,7 @@ export function PianoRoll() {
         selection = new Set(copies.map((n) => n.id));
         collapseTo = null;
       } else {
-        ps.begin(selection.size > 1 ? 'Noten verschieben' : 'Note verschieben');
+        ps.begin(selection.size > 1 ? 'Move notes' : 'Move note');
       }
       ui.set({ selection });
       drag.current = { kind: 'move', x0: x, y0: y, orig, ids: selection, anchor, lastDp: 0, moved: false, collapseTo };
@@ -339,7 +339,7 @@ export function PianoRoll() {
       const pitch = yToPitch(v, y);
       const duration = Math.min(ui.lastNoteLength, clip.length - start);
       const note = createNote(pitch, start, Math.max(1, duration));
-      ps.begin('Note zeichnen');
+      ps.begin('Draw note');
       editNotes('zeichnen', (notes) => [...notes, note]);
       ui.set({ selection: new Set([note.id]) });
       drag.current = { kind: 'draw', noteId: note.id, start };
@@ -407,7 +407,7 @@ export function PianoRoll() {
       }
       case 'erase': {
         const hit = hitNote(v, clip.notes, x, y);
-        if (hit) editNotes('löschen', (notes) => deleteNotes(notes, new Set([hit.note.id])));
+        if (hit) editNotes('Delete', (notes) => deleteNotes(notes, new Set([hit.note.id])));
         break;
       }
       case 'move': {
@@ -432,7 +432,7 @@ export function PianoRoll() {
         let newEnd = snapOn(e) ? snapTick(rawEnd, grid) : Math.round(rawEnd);
         const minDur = snapOn(e) ? grid : 10;
         newEnd = Math.max(newEnd, d.anchor.start + minDur);
-        editNotes('Länge', () => resizeNotes(d.orig, d.ids, newEnd - origEnd, minDur));
+        editNotes('Length', () => resizeNotes(d.orig, d.ids, newEnd - origEnd, minDur));
         break;
       }
       case 'draw': {
@@ -440,7 +440,7 @@ export function PianoRoll() {
         const minDur = snapOn(e) ? grid : 10;
         let end = snapOn(e) ? Math.ceil(rawEnd / grid) * grid : Math.round(rawEnd);
         end = clamp(end, d.start + minDur, clip.length);
-        editNotes('Länge', (notes) => notes.map((n) => (n.id === d.noteId ? { ...n, duration: end - d.start } : n)));
+        editNotes('Length', (notes) => notes.map((n) => (n.id === d.noteId ? { ...n, duration: end - d.start } : n)));
         break;
       }
       case 'band': {

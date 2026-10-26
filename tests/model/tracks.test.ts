@@ -10,7 +10,7 @@ describe('Spuren', () => {
     const { trackId, clipId } = addInstrumentTrack(p, 'classic-flute', 2);
     const track = p.tracks.find((t) => t.id === trackId)!;
     expect(p.tracks).toHaveLength(2);
-    expect(track.name).toBe('Spur 2');
+    expect(track.name).toBe('Track 2');
     expect(track.instrument.presetId).toBe('classic-flute');
     expect(track.color).not.toBe(p.tracks[0].color);
     expect(p.clips[clipId]).toMatchObject({ trackId, length: 2 * ticksPerBar(p.timeSig), notes: [] });
@@ -20,9 +20,9 @@ describe('Spuren', () => {
   it('vergibt keinen Namen doppelt', () => {
     const p = structuredClone(createProject());
     addInstrumentTrack(p, 'chip-square', 1);
-    p.tracks[1].name = 'Spur 3';
+    p.tracks[1].name = 'Track 3';
     addInstrumentTrack(p, 'chip-square', 1);
-    expect(p.tracks.map((t) => t.name)).toEqual(['Synth', 'Spur 3', 'Spur 4']);
+    expect(p.tracks.map((t) => t.name)).toEqual(['Synth', 'Track 3', 'Track 4']);
   });
 
   it('entfernt Spur samt Clips, Platzierungen und Pads', () => {
@@ -72,7 +72,7 @@ describe('Beispielprojekt', () => {
     const { parseProject } = await import('../../src/model/schema');
     const p = createDemoProject();
     expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
-    expect(p.tracks.map((t) => t.name)).toEqual(['Melodie', 'Bass', 'Drums 1']);
+    expect(p.tracks.map((t) => t.name)).toEqual(['Melody', 'Bass', 'Drums 1']);
     expect(Object.values(p.clips).every((c) => c.notes.every((n) => n.start + n.duration <= c.length))).toBe(true);
   });
 });

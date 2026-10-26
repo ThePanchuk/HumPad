@@ -8,10 +8,10 @@ import type { Project } from './types';
 /** Beispielprojekt für die Handy-Testversion: „Alle meine Entchen“ (Volkslied) mit Bass. */
 export function createDemoProject(): Project {
   const p = createProject();
-  p.name = 'Beispiel: Alle meine Entchen';
+  p.name = 'Example: Alle meine Entchen';
   p.bpm = 100;
   const melodyTrack = p.tracks[0];
-  melodyTrack.name = 'Melodie';
+  melodyTrack.name = 'Melody';
   melodyTrack.instrument = { presetId: 'chip-pulse-25' };
   const melody = Object.values(p.clips)[0];
   const Q = 480;

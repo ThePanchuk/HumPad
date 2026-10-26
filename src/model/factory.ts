@@ -7,7 +7,7 @@ export const TRACK_COLORS = ['#f5a524', '#4fb3ff', '#8be36f', '#ff6b9a', '#b18cf
 export function createTrack(kind: Track['kind'], index: number, name?: string): Track {
   return {
     id: createId('t'),
-    name: name ?? (kind === 'drums' ? `Drums ${index + 1}` : `Spur ${index + 1}`),
+    name: name ?? (kind === 'drums' ? `Drums ${index + 1}` : `Track ${index + 1}`),
     color: TRACK_COLORS[index % TRACK_COLORS.length],
     kind,
     instrument: { presetId: kind === 'drums' ? 'kit-808' : 'basic-synth' },
@@ -40,10 +40,10 @@ export function createNote(pitch: number, start: number, duration: number, veloc
 export function createProject(): Project {
   const timeSig: TimeSignature = [4, 4];
   const track = createTrack('instrument', 0, 'Synth');
-  const clip = createClip(track, 4, timeSig, 'Melodie 1');
+  const clip = createClip(track, 4, timeSig, 'Melody 1');
   return {
     version: 1,
-    name: 'Neues Projekt',
+    name: 'New Project',
     bpm: 110,
     timeSig,
     key: { root: 0, scale: 'major' },

@@ -53,25 +53,25 @@ export function TransportBar() {
         className={`btn icon mobile-only ${sidebarOpen ? 'on' : ''}`}
         onClick={() => uiStore.getState().set({ sidebarOpen: !sidebarOpen })}
         aria-pressed={sidebarOpen}
-        aria-label="Spuren und Klangfarben"
-        title="Spuren und Klangfarben"
+        aria-label="Tracks and sounds"
+        title="Tracks and sounds"
       >
         <Icon name="menu" />
       </button>
-      <div className="seg viewswitch" role="group" aria-label="Ansicht">
+      <div className="seg viewswitch" role="group" aria-label="View">
         <button
           className={`btn ${view === 'timeline' ? 'on' : ''}`}
           aria-pressed={view === 'timeline'}
           onClick={() => cmd.setView('timeline')}
-          title="Zeitleiste: Clips anordnen (Z)"
+          title="Timeline: arrange clips (Z)"
         >
-          <Icon name="timeline" /> <span className="lbl">Zeitleiste</span>
+          <Icon name="timeline" /> <span className="lbl">Timeline</span>
         </button>
         <button
           className={`btn ${view === 'clip' ? 'on' : ''}`}
           aria-pressed={view === 'clip'}
           onClick={() => cmd.setView('clip')}
-          title="Clip-Editor: Noten bzw. Schritte bearbeiten (E)"
+          title="Clip editor: edit notes or steps (E)"
         >
           <Icon name="pencil" /> <span className="lbl">Clip</span>
         </button>
@@ -79,7 +79,7 @@ export function TransportBar() {
           className={`btn ${view === 'mixer' ? 'on' : ''}`}
           aria-pressed={view === 'mixer'}
           onClick={() => cmd.setView('mixer')}
-          title="Mixer: Lautstärke, Panorama und Effekte (X)"
+          title="Mixer: volume, pan and effects (X)"
         >
           <Icon name="mixer" /> <span className="lbl">Mixer</span>
         </button>
@@ -87,7 +87,7 @@ export function TransportBar() {
           className={`btn ${view === 'pads' ? 'on' : ''}`}
           aria-pressed={view === 'pads'}
           onClick={() => cmd.setView('pads')}
-          title="Pads: Loopstation zum Live-Spielen (P)"
+          title="Pads: loop station for live playing (P)"
         >
           <Icon name="pads" /> <span className="lbl">Pads</span>
         </button>
@@ -95,45 +95,45 @@ export function TransportBar() {
       <button
         className={`btn play ${playing ? 'on' : ''}`}
         onClick={() => void cmd.togglePlay()}
-        title="Abspielen / Stopp (Leertaste)"
-        aria-label={playing ? 'Stopp' : 'Abspielen'}
+        title="Play / Stop (Space)"
+        aria-label={playing ? 'Stop' : 'Play'}
       >
         <Icon name={playing ? 'stop' : 'play'} size={20} />
       </button>
-      <button className="btn rec-btn" onClick={openRecordDialog} title="Melodie einsummen (R)">
-        <span className="rec-dot" aria-hidden="true" /> <span className="lbl">Summen</span>
+      <button className="btn rec-btn" onClick={openRecordDialog} title="Hum a melody (R)">
+        <span className="rec-dot" aria-hidden="true" /> <span className="lbl">Hum</span>
       </button>
       <button
         className={`btn toggle ${loop ? 'on' : ''}`}
         onClick={cmd.toggleLoop}
         aria-pressed={loop}
-        title="Schleife an/aus (L)"
+        title="Loop on/off (L)"
       >
-        <Icon name="loop" /> <span className="lbl">Schleife</span>
+        <Icon name="loop" /> <span className="lbl">Loop</span>
       </button>
       <button
         className={`btn toggle ${metronome ? 'on' : ''}`}
         onClick={cmd.toggleMetronome}
         aria-pressed={metronome}
-        title="Metronom an/aus (M)"
+        title="Metronome on/off (M)"
       >
-        <Icon name="metronome" /> <span className="lbl">Metronom</span>
+        <Icon name="metronome" /> <span className="lbl">Metronome</span>
       </button>
       <button
         className={`btn toggle ${follow ? 'on' : ''}`}
         onClick={cmd.toggleFollow}
         aria-pressed={follow}
-        title="Mitlaufen an/aus (F): Beim Abspielen scrollt die Ansicht automatisch zum Abspielkopf"
+        title="Follow on/off (F): during playback the view scrolls automatically to the playhead"
       >
-        <Icon name="follow" /> <span className="lbl">Mitlaufen</span>
+        <Icon name="follow" /> <span className="lbl">Follow</span>
       </button>
       <button
         className={`btn toggle ${playAll ? 'on' : ''}`}
         onClick={cmd.togglePlayAll}
         aria-pressed={playAll}
-        title="An: alle Spuren zusammen hören · Aus: nur die gewählte Spur"
+        title="On: hear all tracks together · Off: only the selected track"
       >
-        <Icon name="layers" /> <span className="lbl">Alle Spuren</span>
+        <Icon name="layers" /> <span className="lbl">All tracks</span>
       </button>
 
       <div className="field">
@@ -143,7 +143,7 @@ export function TransportBar() {
       </div>
 
       <div className="field">
-        <label htmlFor="timesig">Taktart</label>
+        <label htmlFor="timesig">Time sig.</label>
         <select
           id="timesig"
           value={timeSig.join('/')}
@@ -160,7 +160,7 @@ export function TransportBar() {
         </select>
       </div>
 
-      <div className="position" title="Position: Takt . Zählzeit . Sechzehntel">
+      <div className="position" title="Position: bar . beat . sixteenth">
         <span ref={posRef}>1.1.1</span>
       </div>
     </div>

@@ -159,7 +159,7 @@ export function drawArrangement(ctx: CanvasRenderingContext2D, v: ArrView, d: Ar
       drawGhost(ctx, v, pl.start, pl.length, lane + d.overlay.moveLaneDelta);
     }
     if (d.overlay.stretch?.id === pl.id) {
-      drawGhost(ctx, v, pl.start, d.overlay.stretch.length, lane, `×${d.overlay.stretch.factor.toFixed(2).replace('.', ',')}`);
+      drawGhost(ctx, v, pl.start, d.overlay.stretch.length, lane, `×${d.overlay.stretch.factor.toFixed(2)}`);
     }
     if (d.overlay.cut?.id === pl.id) {
       const { a, b } = d.overlay.cut;
@@ -180,7 +180,7 @@ export function drawArrangement(ctx: CanvasRenderingContext2D, v: ArrView, d: Ar
     ctx.fillStyle = C.muted;
     ctx.font = '13px system-ui, sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Klick in eine Spur setzt dort den gewählten Clip ab.', v.headW + 16, RULER_H + Math.min(H - RULER_H, project.tracks.length * v.laneH) / 2);
+    ctx.fillText('Click in a track to place the selected clip there.', v.headW + 16, RULER_H + Math.min(H - RULER_H, project.tracks.length * v.laneH) / 2);
   }
   ctx.restore();
 
@@ -288,7 +288,7 @@ function drawAutomation(ctx: CanvasRenderingContext2D, v: ArrView, project: Proj
       ctx.fillStyle = C.muted;
       ctx.font = '11px system-ui, sans-serif';
       ctx.textBaseline = 'top';
-      ctx.fillText('100 % – Klick setzt einen Punkt', v.headW + 8, gainToY(v, lane, 1) + 4);
+      ctx.fillText('100% – click adds a point', v.headW + 8, gainToY(v, lane, 1) + 4);
       return;
     }
     ctx.beginPath();
@@ -370,7 +370,7 @@ function drawRuler(ctx: CanvasRenderingContext2D, v: ArrView, d: ArrDrawInput, b
   ctx.fillStyle = C.ruler;
   ctx.fillRect(0, 0, v.headW, RULER_H);
   ctx.fillStyle = C.muted;
-  ctx.fillText('Spuren', 10, RULER_H / 2);
+  ctx.fillText('Tracks', 10, RULER_H / 2);
   ctx.fillStyle = 'rgba(255,255,255,0.08)';
   ctx.fillRect(0, RULER_H - 1, W, 1);
 }
@@ -395,7 +395,7 @@ function drawHeads(ctx: CanvasRenderingContext2D, v: ArrView, d: ArrDrawInput): 
     clipText(ctx, t.name, 12, y + v.laneH / 2 - 7, v.headW - 18);
     ctx.fillStyle = C.muted;
     ctx.font = '11px system-ui, sans-serif';
-    clipText(ctx, t.kind === 'drums' ? 'Drums' : t.mute ? 'stumm' : 'Instrument', 12, y + v.laneH / 2 + 8, v.headW - 18);
+    clipText(ctx, t.kind === 'drums' ? 'Drums' : t.mute ? 'muted' : 'Instrument', 12, y + v.laneH / 2 + 8, v.headW - 18);
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.fillRect(0, y + v.laneH - 1, v.headW, 1);
   });

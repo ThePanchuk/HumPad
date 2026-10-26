@@ -24,7 +24,7 @@ export const KITS: KitSpec[] = [
   {
     id: 'kit-808',
     name: '808',
-    description: 'Dröhnender Bass-Kick, zischelnde Hats – Hip-Hop und Trap',
+    description: 'Booming bass kick, sizzling hats – hip-hop and trap',
     gainDb: -5,
     pieces: {
       kick: { type: 'membrane', freq: 45, pitchDecay: 0.08, octaves: 5, decay: 0.9, volume: -2 },
@@ -43,7 +43,7 @@ export const KITS: KitSpec[] = [
   {
     id: 'kit-909',
     name: '909',
-    description: 'Knackiger Kick mit Klick, helle Becken – House und Techno',
+    description: 'Punchy kick with a click, bright cymbals – house and techno',
     gainDb: -4,
     pieces: {
       kick: {
@@ -69,8 +69,8 @@ export const KITS: KitSpec[] = [
   },
   {
     id: 'kit-acoustic',
-    name: 'Akustisch',
-    description: 'Natürlicher, trockener Schlagzeugklang – Pop, Rock, Jazz',
+    name: 'Acoustic',
+    description: 'Natural, dry drum sound – pop, rock, jazz',
     gainDb: -2,
     pieces: {
       kick: {
@@ -105,7 +105,7 @@ export const KITS: KitSpec[] = [
   {
     id: 'kit-8bit',
     name: '8-Bit',
-    description: 'Rauschen und Rechteck wie auf alten Konsolen',
+    description: 'Noise and square waves like old consoles',
     gainDb: 4,
     color: { crushBits: 4 },
     pieces: {
@@ -134,7 +134,7 @@ export const KITS: KitSpec[] = [
   {
     id: 'kit-lofi',
     name: 'Lo-Fi',
-    description: 'Warm, dumpf und leicht verzerrt – entspannte Beats',
+    description: 'Warm, muffled and slightly distorted – laid-back beats',
     gainDb: -2,
     color: { crushBits: 8, lowpass: 6500, drive: 0.25 },
     pieces: {

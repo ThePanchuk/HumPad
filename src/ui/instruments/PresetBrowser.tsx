@@ -26,10 +26,10 @@ export function PresetBrowser() {
   const list = PRESETS.filter((p) => p.category === shown);
 
   return (
-    <section className="panel presets" aria-label="Klangfarbe">
+    <section className="panel presets" aria-label="Sound">
       <header className="panel-head">
         <h2>
-          {isDrums ? 'Drum-Kit' : 'Klangfarbe'} <span className="for">für {track.name}</span>
+          {isDrums ? 'Drum kit' : 'Sound'} <span className="for">for {track.name}</span>
         </h2>
       </header>
       <div className="tabs" role="tablist" hidden={isDrums}>
@@ -58,7 +58,7 @@ export function PresetBrowser() {
                 if (!selected) cmd.chooseTrackPreset(track.id, p.id);
                 cmd.previewPreset(p.id);
               }}
-              title="Klick: für diese Spur wählen und anhören"
+              title="Click: choose for this track and listen"
             >
               <div className="preset-text">
                 <span className="preset-name">{p.name}</span>
@@ -70,8 +70,8 @@ export function PresetBrowser() {
                   e.stopPropagation();
                   cmd.previewPreset(p.id);
                 }}
-                title="Nur vorhören"
-                aria-label={`${p.name} vorhören`}
+                title="Preview only"
+                aria-label={`Preview ${p.name}`}
               >
                 <Icon name="play" size={14} />
               </button>

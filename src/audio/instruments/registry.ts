@@ -11,12 +11,12 @@ export type InstrumentCategory = 'chip' | 'electro' | 'classic' | 'drums';
 
 export const CATEGORIES: { id: InstrumentCategory; label: string }[] = [
   { id: 'chip', label: '8-Bit' },
-  { id: 'electro', label: 'Elektro' },
-  { id: 'classic', label: 'Klassik' },
+  { id: 'electro', label: 'Electronic' },
+  { id: 'classic', label: 'Classical' },
 ];
 
 /** Drum-Kits stehen als eigene Kategorie nur bei Drum-Spuren zur Wahl. */
-export const DRUM_CATEGORY: { id: InstrumentCategory; label: string } = { id: 'drums', label: 'Drum-Kits' };
+export const DRUM_CATEGORY: { id: InstrumentCategory; label: string } = { id: 'drums', label: 'Drum kits' };
 
 export interface InstrumentPreset {
   id: string;

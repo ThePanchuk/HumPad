@@ -77,7 +77,9 @@ Strecken/Stauchen verändert den Clip.
 
 ## Konventionen
 
-- UI-Texte, Kommentare, Tests: Deutsch. Bezeichner: Englisch. Notennamen deutsch (H statt B), MIDI 60 = C4.
+- UI-Texte (Beschriftungen, Tooltips, Statuszeile, Undo-Labels, Fehlermeldungen, Canvas-Texte): Englisch.
+  Zahlen mit Punkt, `30%` ohne Leerzeichen, Tasten als Ctrl/Shift/Del/Page Up. Notennamen englisch (B statt H), MIDI 60 = C4.
+- Kommentare, Tests, Doku: Deutsch. Bezeichner: Englisch.
 - Jede Projektänderung über `dispatch` (bzw. `commands.ts`) – nie den Store direkt setzen.
 - Modell-Operationen sind reine Funktionen und bekommen Unit-Tests in `tests/` (spiegelt `src/`).
 - Keine Samples/Assets: alle Klänge synthetisch, Icons als eigene SVG-Pfade.

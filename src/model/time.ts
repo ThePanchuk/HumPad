@@ -9,8 +9,8 @@ export const GRIDS: { id: GridId; label: string }[] = [
   { id: '1/4', label: '1/4' },
   { id: '1/8', label: '1/8' },
   { id: '1/16', label: '1/16' },
-  { id: '1/8T', label: '1/8 Triole' },
-  { id: '1/16T', label: '1/16 Triole' },
+  { id: '1/8T', label: '1/8 triplet' },
+  { id: '1/16T', label: '1/16 triplet' },
 ];
 
 export function gridTicks(grid: GridId): Tick {

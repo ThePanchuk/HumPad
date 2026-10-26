@@ -9,6 +9,17 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Oberfläche auf Englisch (26.10.2026)
+
+Alle sichtbaren Texte übersetzt: Beschriftungen, Tooltips, aria-Labels, Hinweise in der Statuszeile,
+Undo-Beschriftungen, Status- und Fehlermeldungen, Dialoge, Canvas-Texte, Presets/Kits/Effekte/Tonleitern,
+Standardnamen (Track n, Melody n, Hummed n, New Project). Notennamen jetzt mit B statt H, Zahlen mit Punkt
+(1.2 kHz, ×1.25, −3.0 dB), Datum der Sicherungen im Format en-GB, `<html lang="en">`.
+Kommentare, Tests und Doku bleiben deutsch. Gespeicherte Projekte behalten ihre alten (deutschen) Spur-/Clipnamen.
+
+Geprüft: 143 Tests grün (Erwartungen angepasst), Typprüfung, Build; im Browser alle Ansichten und Dialoge
+per Textsuche auf deutsche Reste durchsucht – keine gefunden.
+
 ## Etappe 8 – Export und Speichern ✅ (wartet auf Feedback)
 
 Umgesetzt:

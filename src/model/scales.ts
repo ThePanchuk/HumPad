@@ -1,21 +1,21 @@
 import type { Key, ScaleId } from './types';
 
 export const SCALES: Record<ScaleId, { label: string; steps: number[] }> = {
-  major: { label: 'Dur', steps: [0, 2, 4, 5, 7, 9, 11] },
-  minor: { label: 'Moll', steps: [0, 2, 3, 5, 7, 8, 10] },
-  harmonicMinor: { label: 'Harmonisch Moll', steps: [0, 2, 3, 5, 7, 8, 11] },
-  dorian: { label: 'Dorisch', steps: [0, 2, 3, 5, 7, 9, 10] },
-  mixolydian: { label: 'Mixolydisch', steps: [0, 2, 4, 5, 7, 9, 10] },
-  pentatonicMajor: { label: 'Pentatonik Dur', steps: [0, 2, 4, 7, 9] },
-  pentatonicMinor: { label: 'Pentatonik Moll', steps: [0, 3, 5, 7, 10] },
+  major: { label: 'Major', steps: [0, 2, 4, 5, 7, 9, 11] },
+  minor: { label: 'Minor', steps: [0, 2, 3, 5, 7, 8, 10] },
+  harmonicMinor: { label: 'Harmonic minor', steps: [0, 2, 3, 5, 7, 8, 11] },
+  dorian: { label: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10] },
+  mixolydian: { label: 'Mixolydian', steps: [0, 2, 4, 5, 7, 9, 10] },
+  pentatonicMajor: { label: 'Major pentatonic', steps: [0, 2, 4, 7, 9] },
+  pentatonicMinor: { label: 'Minor pentatonic', steps: [0, 3, 5, 7, 10] },
   blues: { label: 'Blues', steps: [0, 3, 5, 6, 7, 10] },
-  chromatic: { label: 'Chromatisch', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  chromatic: { label: 'Chromatic', steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
 };
 
 export const SCALE_IDS = Object.keys(SCALES) as ScaleId[];
 
-// Deutsche Notenbezeichnung (H statt B).
-export const PITCH_CLASS_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'H'];
+// Englische Notennamen (B statt H).
+export const PITCH_CLASS_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
 /** MIDI 60 = C4 (wissenschaftliche Notation, wie in den meisten DAWs). */
 export function noteName(pitch: number): string {

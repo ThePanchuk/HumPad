@@ -21,11 +21,11 @@ export function installTestHarness(): void {
     },
     /** Noten als [pitch, start, duration] setzen (ein Undo-Schritt). */
     notes(list: [number, number, number][]) {
-      projectStore.getState().begin('Testnoten');
+      projectStore.getState().begin('Test notes');
       for (const [p, s, d] of list) cmd.addNote(p, s, d);
       projectStore.getState().commit();
     },
   };
   (window as unknown as { __hp: typeof api }).__hp = api;
-  console.info('[HumPad] Test-Harness aktiv: window.__hp');
+  console.info('[HumPad] Test harness active: window.__hp');
 }

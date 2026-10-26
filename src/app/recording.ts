@@ -174,7 +174,7 @@ export async function analyzeFile(file: File): Promise<void> {
     const bars = Math.max(1, Math.ceil(ticks / ticksPerBar(project.timeSig)));
     await createFromRecording(data, { startTick: 0, latency: 0, bars: Math.min(bars, 32) });
   } catch {
-    rs().set({ phase: 'setup', error: 'Die Datei konnte nicht gelesen werden. Geht z. B. WAV, MP3, M4A oder OGG.' });
+    rs().set({ phase: 'setup', error: 'The file could not be read. Try e.g. WAV, MP3, M4A or OGG.' });
   }
 }
 
@@ -199,18 +199,18 @@ async function createFromRecording(
   if (result.notes.length === 0) {
     rs().set({
       phase: 'setup',
-      error: 'Es wurden keine Töne erkannt. Etwas lauter, gleichmäßiger und näher am Mikrofon summen – z. B. „mmm“ oder „duu“.',
+      error: 'No notes were detected. Hum a little louder, steadier and closer to the microphone – e.g. “mmm” or “doo”.',
     });
     return;
   }
   const created = { trackId: '' };
-  const n = project.tracks.filter((t) => t.name.startsWith('Gesummt')).length + 1;
-  projectStore.getState().dispatch('Gesummte Melodie', (p) => {
+  const n = project.tracks.filter((t) => t.name.startsWith('Hummed')).length + 1;
+  projectStore.getState().dispatch('Hummed melody', (p) => {
     const ids = addInstrumentTrack(p, presetId, m.bars);
     const track = p.tracks.find((t) => t.id === ids.trackId)!;
-    track.name = `Gesummt ${n}`;
+    track.name = `Hummed ${n}`;
     const clip = p.clips[ids.clipId];
-    clip.name = `Gesummt ${n}`;
+    clip.name = `Hummed ${n}`;
     clip.notes = result.notes;
     clip.pitchCurve = result.curve;
     created.trackId = ids.trackId;
@@ -218,7 +218,7 @@ async function createFromRecording(
   selectTrack(created.trackId);
   uiStore.getState().set({
     showPitchCurve: true,
-    status: `${result.notes.length} Noten erkannt – die blaue Linie zeigt die gesummte Tonhöhe`,
+    status: `${result.notes.length} notes detected – the blue line shows the hummed pitch`,
   });
   rs().set({ open: false, phase: 'setup', error: null });
 }
@@ -248,7 +248,7 @@ export async function calibrateLatency(): Promise<void> {
   if (delay === null) {
     rs().set({
       phase: 'setup',
-      error: 'Die Klicks waren im Mikrofon nicht zu hören. Kopfhörer abnehmen, Lautsprecher lauter stellen und noch einmal messen.',
+      error: 'The clicks could not be heard in the microphone. Take off your headphones, turn the speakers up and measure again.',
     });
     return;
   }
@@ -257,6 +257,6 @@ export async function calibrateLatency(): Promise<void> {
 }
 
 function micMessage(e: unknown): string {
-  const base = e instanceof MicUnavailableError ? e.message : 'Das Mikrofon konnte nicht gestartet werden.';
-  return `${base} Alternativ: eine Sprachaufnahme machen und unten mit „Audiodatei analysieren“ laden.`;
+  const base = e instanceof MicUnavailableError ? e.message : 'The microphone could not be started.';
+  return `${base} Alternatively: make a voice recording and load it below with “Analyze audio file”.`;
 }

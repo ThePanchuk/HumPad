@@ -9,19 +9,19 @@ export function SnapshotsDialog() {
   if (!open) return null;
   const restore = async (id: number) => {
     const s = projectStore.getState();
-    if (s.project !== s.savedProject && !(await askConfirm('Ungespeicherte Änderungen verwerfen und diesen Stand laden?', 'Laden', { danger: true }))) return;
+    if (s.project !== s.savedProject && !(await askConfirm('Discard unsaved changes and load this state?', 'Load', { danger: true }))) return;
     await restoreSnapshot(id);
   };
   return (
     <div className="dialog-backdrop" onClick={closeSnapshots}>
       <div className="dialog record" role="dialog" aria-modal="true" aria-labelledby="snap-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="snap-title">Automatische Sicherungen</h2>
+        <h2 id="snap-title">Automatic backups</h2>
         <p className="rec-hint">
-          HumPad sichert ungespeicherte Änderungen alle paar Sekunden hier im Browser (die letzten 10 Stände). Das ersetzt
-          nicht das Speichern als Datei.
+          HumPad backs up unsaved changes every few seconds here in the browser (the last 10 states). This does not
+          replace saving as a file.
         </p>
         {list.length === 0 ? (
-          <p className="fx-empty">Noch keine Sicherungen.</p>
+          <p className="fx-empty">No backups yet.</p>
         ) : (
           <ul className="snap-list">
             {list.map((s) => (
@@ -29,11 +29,11 @@ export function SnapshotsDialog() {
                 <div>
                   <strong>{s.name}</strong>
                   <span className="snap-meta">
-                    {snapshotTime(s.savedAt)} · {s.tracks} Spuren · {s.placements} Clips in der Zeitleiste
+                    {snapshotTime(s.savedAt)} · {s.tracks} tracks · {s.placements} clips in the timeline
                   </span>
                 </div>
                 <button className="btn small" onClick={() => void restore(s.id)}>
-                  Laden
+                  Load
                 </button>
               </li>
             ))}
@@ -41,7 +41,7 @@ export function SnapshotsDialog() {
         )}
         <div className="dialog-btns rec-btns">
           <button className="btn" onClick={closeSnapshots}>
-            Schließen
+            Close
           </button>
         </div>
       </div>

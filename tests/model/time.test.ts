@@ -38,8 +38,8 @@ describe('Tonleitern', () => {
     expect(snapToScale(61, cDur)).toBe(60);
     expect(snapToScale(63, { root: 0, scale: 'pentatonicMajor' })).toBe(62);
   });
-  it('benennt Töne deutsch', () => {
+  it('benennt Töne englisch (B statt H)', () => {
     expect(noteName(60)).toBe('C4');
-    expect(noteName(71)).toBe('H4');
+    expect(noteName(71)).toBe('B4');
   });
 });

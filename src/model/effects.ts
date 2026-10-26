@@ -28,22 +28,22 @@ export interface EffectDef {
 export const EFFECTS: EffectDef[] = [
   {
     type: 'reverb',
-    label: 'Hall',
-    description: 'Raumklang – von kleinem Zimmer bis Kathedrale',
+    label: 'Reverb',
+    description: 'Room sound – from a small room to a cathedral',
     params: [
-      { key: 'decay', label: 'Raumgröße', min: 0.3, max: 10, step: 0.1, default: 2.5, unit: 's' },
-      { key: 'preDelay', label: 'Vorverzögerung', min: 0, max: 0.2, step: 0.005, default: 0.02, unit: 's' },
-      { key: 'mix', label: 'Anteil', min: 0, max: 1, step: 0.01, default: 0.3, unit: '%' },
+      { key: 'decay', label: 'Room size', min: 0.3, max: 10, step: 0.1, default: 2.5, unit: 's' },
+      { key: 'preDelay', label: 'Pre-delay', min: 0, max: 0.2, step: 0.005, default: 0.02, unit: 's' },
+      { key: 'mix', label: 'Mix', min: 0, max: 1, step: 0.01, default: 0.3, unit: '%' },
     ],
   },
   {
     type: 'delay',
     label: 'Echo',
-    description: 'Wiederholungen im Takt des Songs',
+    description: 'Repeats in time with the song',
     params: [
       {
         key: 'beats',
-        label: 'Abstand',
+        label: 'Time',
         min: 0.25,
         max: 2,
         step: 0.25,
@@ -51,44 +51,44 @@ export const EFFECTS: EffectDef[] = [
         choices: [
           { value: 0.25, label: '1/16' },
           { value: 0.5, label: '1/8' },
-          { value: 0.75, label: '1/8 punktiert' },
+          { value: 0.75, label: '1/8 dotted' },
           { value: 1, label: '1/4' },
-          { value: 1.5, label: '1/4 punktiert' },
+          { value: 1.5, label: '1/4 dotted' },
           { value: 2, label: '1/2' },
         ],
       },
-      { key: 'feedback', label: 'Wiederholungen', min: 0, max: 0.9, step: 0.01, default: 0.35, unit: '%' },
-      { key: 'mix', label: 'Anteil', min: 0, max: 1, step: 0.01, default: 0.25, unit: '%' },
+      { key: 'feedback', label: 'Feedback', min: 0, max: 0.9, step: 0.01, default: 0.35, unit: '%' },
+      { key: 'mix', label: 'Mix', min: 0, max: 1, step: 0.01, default: 0.25, unit: '%' },
     ],
   },
   {
     type: 'filter',
     label: 'Filter',
-    description: 'Tiefpass macht dumpfer, Hochpass dünner',
+    description: 'Low-pass makes it duller, high-pass thinner',
     params: [
       {
         key: 'mode',
-        label: 'Art',
+        label: 'Type',
         min: 0,
         max: 1,
         step: 1,
         default: 0,
         choices: [
-          { value: 0, label: 'Tiefpass' },
-          { value: 1, label: 'Hochpass' },
+          { value: 0, label: 'Low-pass' },
+          { value: 1, label: 'High-pass' },
         ],
       },
-      { key: 'frequency', label: 'Frequenz', min: 40, max: 18000, step: 1, default: 1200, unit: 'Hz', log: true },
-      { key: 'resonance', label: 'Resonanz', min: 0.1, max: 15, step: 0.1, default: 1 },
+      { key: 'frequency', label: 'Frequency', min: 40, max: 18000, step: 1, default: 1200, unit: 'Hz', log: true },
+      { key: 'resonance', label: 'Resonance', min: 0.1, max: 15, step: 0.1, default: 1 },
     ],
   },
   {
     type: 'drive',
-    label: 'Verzerrung',
-    description: 'Wärmer bis rau – macht Klänge durchsetzungsfähiger',
+    label: 'Distortion',
+    description: 'From warm to gritty – helps sounds cut through',
     params: [
-      { key: 'amount', label: 'Stärke', min: 0, max: 1, step: 0.01, default: 0.3, unit: '%' },
-      { key: 'mix', label: 'Anteil', min: 0, max: 1, step: 0.01, default: 1, unit: '%' },
+      { key: 'amount', label: 'Amount', min: 0, max: 1, step: 0.01, default: 0.3, unit: '%' },
+      { key: 'mix', label: 'Mix', min: 0, max: 1, step: 0.01, default: 1, unit: '%' },
     ],
   },
 ];
@@ -114,12 +114,12 @@ export function formatParam(def: ParamDef, value: number): string {
   if (def.choices) return def.choices.find((c) => c.value === value)?.label ?? String(value);
   switch (def.unit) {
     case '%':
-      return `${Math.round(value * 100)} %`;
+      return `${Math.round(value * 100)}%`;
     case 'Hz':
-      return value >= 1000 ? `${(value / 1000).toFixed(1).replace('.', ',')} kHz` : `${Math.round(value)} Hz`;
+      return value >= 1000 ? `${(value / 1000).toFixed(1)} kHz` : `${Math.round(value)} Hz`;
     case 's':
-      return value < 1 ? `${Math.round(value * 1000)} ms` : `${value.toFixed(1).replace('.', ',')} s`;
+      return value < 1 ? `${Math.round(value * 1000)} ms` : `${value.toFixed(1)} s`;
     default:
-      return value.toFixed(1).replace('.', ',');
+      return value.toFixed(1);
   }
 }
