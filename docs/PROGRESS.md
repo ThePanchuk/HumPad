@@ -9,6 +9,20 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Fehler: Knackser und Verzögerungen bei dichten Akkorden (26.10.2026)
+
+Anlass: Nutzerprojekt mit FM-Keys, 6-Ton-Akkorde je zweimal als Sechzehntel (Release 0,9 s).
+Echtzeit-Messung (AudioWorklet-Sonde, die künstliche Last erzeugt, bis der Audio-Thread zurückfällt → freie Reserve):
+Wiedergabe belegte 44 % des Audio-Threads, nach dem Stopp noch 19 %. Ursachen:
+- Jede Tone-Stimme kostet, solange sie existiert – auch still (FM ≈ 0,75 %); Abkoppeln spart nichts, nur `dispose()`.
+- Der Pool belegte für jeden erneuten Anschlag derselben Tonhöhe eine weitere Stimme (bis 26 Stimmen).
+- Anlegen einer Stimme kostet 2–7 ms auf dem Hauptthread → beim ersten Akkord 30–80 ms Blockade, Noten zu spät.
+Lösung in `VoicePool`: gleiche Tonhöhe schlägt ihre Stimme neu an; `prepare()` legt vor dem Start so viele Stimmen an,
+wie die nächsten 32 Takte brauchen (`polyphony.ts`, rein + Tests); `trim()` entsorgt stille Stimmen 2,5 s nach Stopp/Vorhören.
+Außerdem behoben: Das frühere Aufräumen nach Notenzeit konnte beim Export (> 10 s) Stimmen vor dem Rendern entsorgen.
+Ergebnis: Wiedergabe 14 %, nach Stopp 0 %, keine verspäteten Noten, Start ≈ 0,15 s später; Export vollständig.
+Offen: Pads legen Stimmen weiter erst beim Spielen an (dort kein Vorab-Bedarf bekannt).
+
 ## Fehler: Störungen beim Verschieben von Noten während der Wiedergabe (26.10.2026)
 
 Ursache: Beim Ziehen spielte jeder Tonhöhenschritt einen Vorschau-Ton – über dieselbe Instrumentstimme der Spur,
