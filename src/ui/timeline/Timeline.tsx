@@ -250,7 +250,7 @@ export function Timeline() {
       } else {
         ps.begin('Add volume point');
         const out = { index: -1 };
-        ps.dispatch('setzen', (p) => {
+        ps.dispatch('Add point', (p) => {
           out.index = addAutomationPoint(p, track.id, tick, gain);
         });
         drag.current = { kind: 'auto', trackId: track.id, lane, index: out.index };
@@ -322,7 +322,7 @@ export function Timeline() {
         // Strg+Ziehen kopiert: Kopien an gleicher Stelle anlegen und diese verschieben
         ps.begin('Copy in timeline');
         const out = { ids: [] as string[] };
-        ps.dispatch('kopieren', (p) => {
+        ps.dispatch('Copy', (p) => {
           for (const q of p.arrangement.filter((r) => sel.has(r.id))) {
             const copy = { ...q, id: createId('p') };
             p.arrangement.push(copy);
@@ -365,7 +365,7 @@ export function Timeline() {
     const start = floorSnap(tick, e);
     ps.begin('Place clip');
     const out = { id: '' };
-    ps.dispatch('platzieren', (p) => {
+    ps.dispatch('Place', (p) => {
       out.id = placeClip(p, clipId, start);
     });
     selectClip(clipId);
@@ -447,7 +447,7 @@ export function Timeline() {
         const gain = yToGain(v, d.lane, y);
         const at = Math.max(0, snap(tick, e));
         const out = { index: d.index };
-        ps.dispatch('verschieben', (p) => {
+        ps.dispatch('Move', (p) => {
           out.index = moveAutomationPoint(p, d.trackId, d.index, at, gain);
         });
         d.index = out.index;
@@ -466,7 +466,7 @@ export function Timeline() {
         const anchorStart = d.orig.get(d.anchorId) ?? 0;
         const newStart = Math.max(0, snap(tick - d.grab, e));
         const delta = Math.max(-Math.min(...d.orig.values()), newStart - anchorStart);
-        ps.dispatch('verschieben', (p) => {
+        ps.dispatch('Move', (p) => {
           for (const [id, s] of d.orig) movePlacement(p, id, s + delta);
         });
         const laneDelta = yToLane(v, y) - d.lane0;
@@ -475,7 +475,7 @@ export function Timeline() {
       }
       case 'trim': {
         const at = snap(tick, e);
-        ps.dispatch('trimmen', (p) => trimPlacement(p, d.id, d.edge, at));
+        ps.dispatch('Trim', (p) => trimPlacement(p, d.id, d.edge, at));
         break;
       }
       case 'stretch': {

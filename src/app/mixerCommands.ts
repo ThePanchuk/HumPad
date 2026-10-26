@@ -56,12 +56,12 @@ export function setParam(id: TrackId, effectId: string, key: string, value: numb
 }
 
 export function fadeIn(id: TrackId, bars: number): void {
-  ps().dispatch('Fade-In', (p) => addFadeIn(p, id, bars));
+  ps().dispatch('Fade in', (p) => addFadeIn(p, id, bars));
   uiStore.getState().set({ status: `Fade-in over ${bars} bar${bars === 1 ? '' : 's'} – visible in the timeline under “Volume”` });
 }
 
 export function fadeOut(id: TrackId, bars: number): void {
-  ps().dispatch('Fade-Out', (p) => addFadeOut(p, id, bars));
+  ps().dispatch('Fade out', (p) => addFadeOut(p, id, bars));
   uiStore.getState().set({ status: `Fade-out over ${bars} bar${bars === 1 ? '' : 's'} – visible in the timeline under “Volume”` });
 }
 

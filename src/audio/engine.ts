@@ -33,6 +33,8 @@ import { Scheduler } from './scheduler';
 interface TrackChannel {
   presetId: string;
   voice: Voice;
+  /** Eigene Stimme fürs Vorhören (erst bei Bedarf), damit Vorschau-Töne die geplanten Noten der Wiedergabe nicht stören. */
+  previewVoice: Voice | null;
   insert: Tone.Gain;
   effects: { id: string; type: string; node: EffectNode }[];
   /** Aufbau der Kette (Typen, Reihenfolge, an/aus) – bei Änderung wird neu verkabelt. */
@@ -154,12 +156,14 @@ export class AudioEngine {
       const insert = new Tone.Gain(1).connect(fade);
       const voice = getPreset(track.instrument.presetId).create();
       voice.output.connect(insert);
-      ch = { presetId: track.instrument.presetId, voice, insert, effects: [], chainSig: '', fade, channel, meter };
+      ch = { presetId: track.instrument.presetId, voice, previewVoice: null, insert, effects: [], chainSig: '', fade, channel, meter };
       this.channels.set(track.id, ch);
     } else if (ch.presetId !== track.instrument.presetId) {
       ch.voice.dispose();
       ch.voice = getPreset(track.instrument.presetId).create();
       ch.voice.output.connect(ch.insert);
+      ch.previewVoice?.dispose();
+      ch.previewVoice = null;
       ch.presetId = track.instrument.presetId;
     }
     this.syncEffects(ch, track);
@@ -433,11 +437,21 @@ export class AudioEngine {
     for (const t of times) this.click?.triggerAttackRelease(1760, 0.03, t, 1);
   }
 
-  /** Vorhören eines Tons (Klaviatur, neu gezeichnete Note). */
-  async preview(trackId: TrackId, pitch: number, velocity = 0.8, durationSec = 0.35): Promise<void> {
-    if (!this.opts.previews()) return;
+  /**
+   * Vorhören eines Tons. `edit`: Rückmeldung beim Bearbeiten (Note setzen/verschieben, Schritt setzen) –
+   * entfällt während der Wiedergabe, dort ist die Änderung ohnehin zu hören. Bewusstes Vorhören
+   * (Klaviatur, Drum-Name) klingt immer, über eine eigene Stimme der Spur.
+   */
+  async preview(trackId: TrackId, pitch: number, velocity = 0.8, durationSec = 0.35, opts: { edit?: boolean } = {}): Promise<void> {
+    if (!this.opts.previews() || (opts.edit && this.isPlaying)) return;
     await this.ensureStarted();
-    this.channels.get(trackId)?.voice.play(pitch, durationSec, Tone.now(), velocity);
+    const ch = this.channels.get(trackId);
+    if (!ch) return;
+    if (!ch.previewVoice) {
+      ch.previewVoice = getPreset(ch.presetId).create();
+      ch.previewVoice.output.connect(ch.insert);
+    }
+    ch.previewVoice.play(pitch, durationSec, Tone.now(), velocity);
   }
 
   /** Spielt die Vorhör-Phrase eines Presets, ohne eine Spur zu verändern. */
@@ -515,6 +529,7 @@ export class AudioEngine {
 
 function disposeChannel(ch: TrackChannel): void {
   ch.voice.dispose();
+  ch.previewVoice?.dispose();
   ch.effects.forEach((e) => e.node.dispose());
   ch.insert.dispose();
   ch.fade.dispose();

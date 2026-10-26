@@ -9,6 +9,18 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Fehler: Störungen beim Verschieben von Noten während der Wiedergabe (26.10.2026)
+
+Ursache: Beim Ziehen spielte jeder Tonhöhenschritt einen Vorschau-Ton – über dieselbe Instrumentstimme der Spur,
+die auch die Wiedergabe spielt. Das klang wie falsche Töne im Track; bei einstimmigen Instrumenten (Sub-Bass,
+Drum-Kits) brach der Vorschau-Ton zudem schon geplante Noten der Wiedergabe ab. Die Wiedergabe selbst lief sauber
+(gemessen: keine verspäteten Ereignisse, keine Knackser in der Ausgabe).
+Lösung: `engine.preview(…, { edit })` – Bearbeitungs-Rückmeldung (Note setzen/verschieben/transponieren, Schritt setzen)
+entfällt während der Wiedergabe; bewusstes Vorhören (Klaviatur, Drum-Name) klingt weiter, aber über eine eigene,
+bei Bedarf erzeugte Vorschau-Stimme je Spur (`previewVoice`, gleiche Effektkette). Restliche deutsche interne
+Undo-Labels übersetzt. Im Browser mit echtem Ziehen geprüft: 0 Vorschau-Töne beim Ziehen, Klaviatur nur über die
+Vorschau-Stimme, im Stillstand Vorschau wie bisher.
+
 ## Schalter „Preview“ (Vorhören an/aus) (26.10.2026)
 
 Neuer Umschalter in der Transportleiste (Taste H, pro Browser gemerkt wie „Follow“, Standard an). Aus: kein Ton beim

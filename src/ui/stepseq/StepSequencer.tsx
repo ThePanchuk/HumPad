@@ -74,7 +74,7 @@ export function StepSequencer() {
 
   if (!clip) return null;
 
-  const preview = (pitch: number, velocity: number) => void engine.preview(clip.trackId, pitch, velocity, 0.3);
+  const preview = (pitch: number, velocity: number, edit = true) => void engine.preview(clip.trackId, pitch, velocity, 0.3, { edit });
 
   function cellAt(x: number, y: number): { pitch: number; step: number } | null {
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('.ss-cell');
@@ -214,11 +214,11 @@ function Row({
   steps: number;
   perBar: number;
   cells: Map<string, { velocity: number }>;
-  onPreview(pitch: number, velocity: number): void;
+  onPreview(pitch: number, velocity: number, edit?: boolean): void;
 }) {
   return (
     <>
-      <button className="ss-head" onClick={() => onPreview(voice.pitch, 0.9)} title={`Listen to ${voice.label}`}>
+      <button className="ss-head" onClick={() => onPreview(voice.pitch, 0.9, false)} title={`Listen to ${voice.label}`}>
         {voice.label}
       </button>
       {Array.from({ length: steps }, (_, step) => {

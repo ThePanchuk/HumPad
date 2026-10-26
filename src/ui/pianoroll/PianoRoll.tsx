@@ -224,9 +224,10 @@ export function PianoRoll() {
     return uiStore.getState().snap !== e.altKey; // Alt kehrt das Einrasten um
   }
 
-  function preview(pitch: number, velocity = 0.8) {
+  /** `edit`: Rückmeldung beim Bearbeiten (entfällt während der Wiedergabe); sonst bewusstes Vorhören (Klaviatur). */
+  function preview(pitch: number, velocity = 0.8, edit = true) {
     const clip = activeClip();
-    if (clip) void engine.preview(clip.trackId, pitch, velocity, 0.3);
+    if (clip) void engine.preview(clip.trackId, pitch, velocity, 0.3, { edit });
   }
 
   function touchMid(): { mid: Pt; dist: number } {
@@ -269,7 +270,7 @@ export function PianoRoll() {
     if (x < KEY_W) {
       const pitch = yToPitch(v, y);
       drag.current = { kind: 'keys', pitch };
-      preview(pitch);
+      preview(pitch, 0.8, false);
       dirty.current = true;
       return;
     }
@@ -317,7 +318,7 @@ export function PianoRoll() {
           0,
         );
         const anchorIdx = clip.notes.filter((n) => selection.has(n.id)).findIndex((n) => n.id === hit.note.id);
-        editNotes('kopieren', (notes) => [...notes, ...copies]);
+        editNotes('Copy notes', (notes) => [...notes, ...copies]);
         orig = activeClip()!.notes;
         anchor = copies[anchorIdx];
         selection = new Set(copies.map((n) => n.id));
@@ -340,7 +341,7 @@ export function PianoRoll() {
       const duration = Math.min(ui.lastNoteLength, clip.length - start);
       const note = createNote(pitch, start, Math.max(1, duration));
       ps.begin('Draw note');
-      editNotes('zeichnen', (notes) => [...notes, note]);
+      editNotes('Draw note', (notes) => [...notes, note]);
       ui.set({ selection: new Set([note.id]) });
       drag.current = { kind: 'draw', noteId: note.id, start };
       preview(pitch);
@@ -400,7 +401,7 @@ export function PianoRoll() {
         const p = yToPitch(v, y);
         if (p !== d.pitch) {
           d.pitch = p;
-          preview(p);
+          preview(p, 0.8, false);
           dirty.current = true;
         }
         break;
@@ -418,7 +419,7 @@ export function PianoRoll() {
         const newStart = snapOn(e) ? snapTick(rawStart, grid) : Math.round(rawStart);
         const dt = newStart - d.anchor.start;
         const dp = yToPitch(v, y) - yToPitch(v, d.y0);
-        editNotes('verschieben', () => moveNotes(d.orig, d.ids, dt, dp));
+        editNotes('Move notes', () => moveNotes(d.orig, d.ids, dt, dp));
         if (dp !== d.lastDp) {
           d.lastDp = dp;
           const moved = activeClip()!.notes.find((n) => n.id === d.anchor.id);

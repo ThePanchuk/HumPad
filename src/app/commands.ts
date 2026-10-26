@@ -322,7 +322,7 @@ export function nudgeSelection(dTick: number, dPitch: number): void {
   if (dPitch !== 0) {
     const clip = activeClip();
     const first = clip?.notes.find((n) => ids.has(n.id));
-    if (clip && first) void engine.preview(clip.trackId, first.pitch, first.velocity, 0.2);
+    if (clip && first) void engine.preview(clip.trackId, first.pitch, first.velocity, 0.2, { edit: true });
   }
 }
 
