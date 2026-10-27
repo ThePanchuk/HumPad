@@ -1,16 +1,41 @@
 import * as Tone from 'tone';
 import { createStore } from 'zustand/vanilla';
 import { mainClipIds, addInstrumentTrack } from '../model/ops/tracks';
-import { gridTicks, secondsToTicks, ticksPerBar, ticksPerBeat, type GridId } from '../model/time';
+import { gridTicks, secondsToTicks, ticksPerBar, ticksPerBeat, ticksToSeconds, type GridId } from '../model/time';
+import type { Key, Note, PitchPoint, Project } from '../model/types';
 import { clickDelays, medianDelay } from '../pitch/calibrate';
-import { analyzeHum } from '../pitch/convert';
+import {
+  DEFAULT_HUM_SETTINGS,
+  interpretHum,
+  measureHum,
+  type HumMeasurement,
+  type HumOptions,
+  type HumSettings,
+} from '../pitch/convert';
+import type { KeyGuess } from '../pitch/intonation';
 import { decodeAudioFile, MicRecorder, MicUnavailableError, type Recording } from '../pitch/recorder';
-import { selectTrack } from './commands';
+import { selectTrack, setKey } from './commands';
 import { engine, projectStore, uiStore } from './singletons';
 
-// Ablauf „Summen → Noten“: Einstellungen, Vorzähler, Aufnahme, Auswertung, neuer Clip.
+// Ablauf „Summen → Noten“: Einstellungen, Vorzähler, Aufnahme, Auswertung, Prüfansicht, neuer Clip.
 
-export type RecPhase = 'setup' | 'arming' | 'countin' | 'recording' | 'analyzing' | 'calibrating';
+export type RecPhase = 'setup' | 'arming' | 'countin' | 'recording' | 'analyzing' | 'review' | 'calibrating';
+
+/** Einrasten: aus, in die Tonart des Projekts oder in die aus der Aufnahme erkannte. */
+export type SnapMode = 'off' | 'project' | 'detected';
+
+/** Ergebnis der aktuellen Auswertung, solange der Dialog in der Prüfansicht ist. */
+export interface ReviewState {
+  notes: Note[];
+  curve: PitchPoint[];
+  clipLength: number;
+  bars: number;
+  /** Gemessene eigene Stimmung in Cent (negativ = zu tief). */
+  tuningCents: number;
+  /** Grundrauschen in dBFS, null ohne Vorzähler (Audiodatei). */
+  noiseDb: number | null;
+  key: KeyGuess | null;
+}
 
 export interface RecordState {
   open: boolean;
@@ -22,7 +47,11 @@ export interface RecordState {
   presetId: string;
   grid: GridId;
   strength: number;
-  snapKey: boolean;
+  snap: SnapMode;
+  settings: HumSettings;
+  review: ReviewState | null;
+  /** Läuft gerade ein Probehören? */
+  auditioning: 'notes' | 'hum' | 'both' | null;
   /** Manuelle Korrektur in ms (positiv = Noten früher setzen). */
   offsetMs: number;
   /** Gemessene Gesamtlatenz in ms (ersetzt die Schätzung), null = nicht gemessen. */
@@ -34,6 +63,7 @@ export interface RecordState {
 }
 
 const STORAGE_KEY = 'humpad.latency';
+const HUM_KEY = 'humpad.humSettings';
 
 function loadLatency(): { offsetMs: number; calibratedMs: number | null } {
   try {
@@ -53,6 +83,36 @@ function saveLatency(offsetMs: number, calibratedMs: number | null): void {
   }
 }
 
+type HumPrefs = Pick<RecordState, 'grid' | 'strength' | 'snap' | 'settings'>;
+
+/** Auswertungs-Einstellungen bleiben im Browser – sie gelten auch für das Live-Einsummen in der Pad-Ansicht. */
+function loadHumPrefs(): HumPrefs {
+  const fallback: HumPrefs = { grid: '1/16', strength: 0.5, snap: 'off', settings: { ...DEFAULT_HUM_SETTINGS } };
+  try {
+    const v = JSON.parse(localStorage.getItem(HUM_KEY) ?? 'null');
+    if (v && typeof v === 'object') {
+      return {
+        grid: ['1/4', '1/8', '1/16'].includes(v.grid) ? v.grid : fallback.grid,
+        strength: typeof v.strength === 'number' ? v.strength : fallback.strength,
+        snap: ['off', 'project', 'detected'].includes(v.snap) ? v.snap : fallback.snap,
+        settings: { ...DEFAULT_HUM_SETTINGS, ...(v.settings ?? {}) },
+      };
+    }
+  } catch {
+    // Speicher gesperrt oder kaputt – Standardwerte
+  }
+  return fallback;
+}
+
+function saveHumPrefs(): void {
+  const { grid, strength, snap, settings } = rs();
+  try {
+    localStorage.setItem(HUM_KEY, JSON.stringify({ grid, strength, snap, settings }));
+  } catch {
+    // ohne Speicher geht es auch
+  }
+}
+
 export const recordStore = createStore<RecordState>()((set) => ({
   open: false,
   phase: 'setup',
@@ -60,9 +120,9 @@ export const recordStore = createStore<RecordState>()((set) => ({
   monitor: 'click',
   lengthBars: 4,
   presetId: 'classic-piano',
-  grid: '1/16',
-  strength: 0.5,
-  snapKey: false,
+  ...loadHumPrefs(),
+  review: null,
+  auditioning: null,
   ...loadLatency(),
   live: { midi: null, level: 0 },
   countdown: null,
@@ -74,6 +134,22 @@ const rs = () => recordStore.getState();
 let recorder: MicRecorder | null = null;
 let raf = 0;
 
+/** Die letzte Aufnahme samt teurer Messung – bleibt für das Neu-Auswerten in der Prüfansicht erhalten. */
+interface Take {
+  data: Recording;
+  measurement: HumMeasurement;
+  startTick: number;
+  latency: number;
+  bars: number;
+}
+let take: Take | null = null;
+
+/** Einrast-Einstellung → Option der Auswertung (auch für das Live-Einsummen in der Pad-Ansicht). */
+export function snapOption(project: Project): Key | 'detected' | null {
+  const { snap } = rs();
+  return snap === 'project' ? project.key : snap === 'detected' ? 'detected' : null;
+}
+
 export function openRecordDialog(): void {
   if (rs().open) return;
   engine.stop();
@@ -83,7 +159,8 @@ export function openRecordDialog(): void {
 export function closeRecordDialog(): void {
   if (rs().phase === 'analyzing') return;
   abort();
-  rs().set({ open: false, phase: 'setup', error: null });
+  take = null;
+  rs().set({ open: false, phase: 'setup', error: null, review: null });
 }
 
 export function setLatency(offsetMs: number, calibratedMs = rs().calibratedMs): void {
@@ -100,6 +177,7 @@ export function effectiveLatency(inputLatency = 0): number {
 
 function abort(): void {
   cancelAnimationFrame(raf);
+  engine.stopAudition();
   if (recorder) {
     recorder.close();
     recorder = null;
@@ -121,6 +199,7 @@ export async function startRecording(): Promise<void> {
   const beat = ticksPerBeat(project.timeSig);
   const backing = rs().monitor === 'tracks' ? mainClipIds(project) : [];
   await engine.play({ mode: 'clips', clipIds: backing, loop: true, offset: bar, forceClick: true });
+  // Die Aufnahme läuft schon im Vorzähler mit: daraus wird das Grundrauschen des Raums gemessen.
   recorder.start();
   rs().set({ phase: 'countin', countdown: project.timeSig[0], bar: 0 });
 
@@ -184,43 +263,131 @@ async function createFromRecording(
 ): Promise<void> {
   rs().set({ phase: 'analyzing' });
   await new Promise((r) => setTimeout(r, 30)); // Anzeige „Werte aus…“ zuerst zeichnen
+  const bpm = projectStore.getState().project.bpm;
+  const measurement = measureHum(data.samples, data.sampleRate, { bpm, startTick: m.startTick, latency: m.latency });
+  take = { data, measurement, ...m };
+  rs().set({ phase: 'review' });
+  reinterpret();
+}
+
+function humOptions(t: Take): HumOptions {
   const project = projectStore.getState().project;
-  const clipLength = m.bars * ticksPerBar(project.timeSig);
-  const { grid, strength, snapKey, presetId } = rs();
-  const result = analyzeHum(data.samples, data.sampleRate, {
+  const { grid, strength, settings } = rs();
+  return {
     bpm: project.bpm,
-    startTick: m.startTick,
-    latency: m.latency,
-    clipLength,
+    startTick: t.startTick,
+    latency: t.latency,
+    clipLength: t.bars * ticksPerBar(project.timeSig),
     grid: gridTicks(grid),
     strength,
-    snapKey: snapKey ? project.key : null,
+    snapKey: snapOption(project),
+    settings,
+  };
+}
+
+/** Aktuelle Aufnahme mit den aktuellen Reglern neu auswerten (billig, ohne neue Messung). */
+function reinterpret(): void {
+  if (!take || rs().phase !== 'review') return;
+  const o = humOptions(take);
+  const r = interpretHum(take.measurement, take.data.sampleRate, o);
+  rs().set({
+    review: {
+      notes: r.notes,
+      curve: r.curve,
+      clipLength: o.clipLength,
+      bars: take.bars,
+      tuningCents: Math.round(r.tuning * 100),
+      noiseDb: r.noise !== null ? Math.round(20 * Math.log10(Math.max(1e-6, r.noise))) : null,
+      key: r.key,
+    },
   });
-  if (result.notes.length === 0) {
-    rs().set({
-      phase: 'setup',
-      error: 'No notes were detected. Hum a little louder, steadier and closer to the microphone – e.g. “mmm” or “doo”.',
-    });
-    return;
-  }
+}
+
+type HumUpdate = Partial<Pick<RecordState, 'grid' | 'strength' | 'snap'>> & { settings?: Partial<HumSettings> };
+
+/** Einstellung der Prüfansicht ändern: im Browser merken und sofort neu auswerten. */
+export function updateHum(partial: HumUpdate): void {
+  const { settings, ...rest } = partial;
+  rs().set({ ...rest, ...(settings ? { settings: { ...rs().settings, ...settings } } : {}) });
+  saveHumPrefs();
+  reinterpret();
+}
+
+export function resetHumSettings(): void {
+  updateHum({ settings: { ...DEFAULT_HUM_SETTINGS } });
+}
+
+/** Erkannte Tonart als Projekt-Tonart übernehmen (eigener Undo-Schritt). */
+export function adoptDetectedKey(): void {
+  const key = rs().review?.key?.key;
+  if (!key) return;
+  setKey(key);
+  reinterpret();
+}
+
+/** Probehören in der Prüfansicht: Noten, eigene Aufnahme oder beides gleichzeitig. Erneut drücken = Stopp. */
+export async function auditionTake(what: 'notes' | 'hum' | 'both'): Promise<void> {
+  const review = rs().review;
+  if (!take || !review) return;
+  const wasSame = rs().auditioning === what;
+  engine.stopAudition();
+  if (wasSame) return;
+  const project = projectStore.getState().project;
+  const sec = (ticks: number) => ticksToSeconds(ticks, project.bpm);
+  const t = take;
+  rs().set({ auditioning: what });
+  await engine.audition({
+    presetId: rs().presetId,
+    notes:
+      what === 'hum'
+        ? []
+        : review.notes.map((n) => ({ pitch: n.pitch, time: sec(n.start), duration: sec(n.duration), velocity: n.velocity })),
+    // Aufnahmezeit, zu der Clip-Tick 0 beim Mikrofon ankam (wie bei der Auswertung)
+    recording:
+      what === 'notes'
+        ? undefined
+        : { samples: t.data.samples, sampleRate: t.data.sampleRate, offset: t.latency + sec(-t.startTick) },
+    duration: sec(review.clipLength),
+    onEnd: () => {
+      if (rs().auditioning === what) rs().set({ auditioning: null });
+    },
+  });
+}
+
+/** Neue Aufnahme: zurück zu den Einstellungen, die alte wird verworfen. */
+export function retake(): void {
+  engine.stopAudition();
+  take = null;
+  rs().set({ phase: 'setup', review: null, error: null });
+}
+
+/** Ergebnis der Prüfansicht als neue Spur anlegen. */
+export function acceptTake(): void {
+  const review = rs().review;
+  if (!take || !review || review.notes.length === 0) return;
+  engine.stopAudition();
+  const { presetId } = rs();
+  const project = projectStore.getState().project;
+  const bars = take.bars;
   const created = { trackId: '' };
   const n = project.tracks.filter((t) => t.name.startsWith('Hummed')).length + 1;
   projectStore.getState().dispatch('Hummed melody', (p) => {
-    const ids = addInstrumentTrack(p, presetId, m.bars);
+    const ids = addInstrumentTrack(p, presetId, bars);
     const track = p.tracks.find((t) => t.id === ids.trackId)!;
     track.name = `Hummed ${n}`;
     const clip = p.clips[ids.clipId];
     clip.name = `Hummed ${n}`;
-    clip.notes = result.notes;
-    clip.pitchCurve = result.curve;
+    clip.notes = review.notes;
+    clip.pitchCurve = review.curve;
     created.trackId = ids.trackId;
   });
   selectTrack(created.trackId);
   uiStore.getState().set({
     showPitchCurve: true,
-    status: `${result.notes.length} notes detected – the blue line shows the hummed pitch`,
+    status: `${review.notes.length} notes detected – the blue line shows the hummed pitch`,
   });
-  rs().set({ open: false, phase: 'setup', error: null });
+  take = null;
+  rs().set({ open: false, phase: 'setup', error: null, review: null });
 }
 
 /** Latenz messen: 8 Klicks über Lautsprecher, das Mikrofon hört mit. */

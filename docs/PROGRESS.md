@@ -9,6 +9,33 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Summen verbessert: Prüfansicht, Stimmungsausgleich, Rauschmessung, Tonart (27.10.2026)
+
+- Auswertung zweigeteilt (`pitch/convert.ts`): `measureHum` (teuer, einmal: pitchy-Frames + Grundrauschen) und
+  `interpretHum` (billig: Schwellen, Glättung, Segmente, Noten) → Regler wirken sofort ohne neue Aufnahme.
+- Prüfansicht nach Aufnahme/Datei (`ui/record/Review.tsx`, Phase `review`): Vorschau (Noten über Summ-Kurve,
+  `HumPreview.tsx`), Anhören „Notes / My humming / Both“ (Leertaste = Both; `engine.audition`, unabhängig vom
+  Vorhör-Schalter, Aufnahme zeitgleich zu Clip-Tick 0 ausgerichtet), Klang, Quantisierung, Einrasten, Stimmungsausgleich,
+  Regler Sensitivity / Shortest note / Note splitting, „Reset detection“, „Record again“, „Add track“. Quantisierung und
+  Tonart sind aus den Einstellungen vor der Aufnahme in die Prüfansicht gewandert.
+- Regler 0–100, Mittelstellung = bisherige Standardwerte (`classifyParams`, `segmentParams`); „Note splitting“ steuert
+  Tonwechsel-Schwelle, Hysterese, Pausenlänge (kurze Aussetzer) und Wiederanschlag. Einstellungen werden im Browser
+  gespeichert (`humpad.humSettings`) und gelten auch für das Live-Einsummen in der Pad-Ansicht.
+- Stimmungsausgleich (`pitch/intonation.ts`, `tuningOffset`): Kreismittel der Nachkommastellen aller Noten, nach Dauer
+  gewichtet, wird vor dem Runden abgezogen; bei wild streuenden Tönen (Vektorlänge < 0,4) keine Korrektur.
+  Sauber getroffene Töne können dadurch nie kippen (Abweichung bleibt < 0,5 Halbtöne).
+- Rauschpegel: die Aufnahme lief schon im Vorzähler mit; Median des Pegels bis 0,15 s vor dem Einsatz = Grundrauschen
+  (Klicks fallen durch den Median heraus). Gate = max(Rauschen × 2,5, 12 % des lauten Pegels) statt fester 0,006 –
+  leises Summen in stillen Räumen geht durch, Raumrauschen wird höher abgeschnitten. Ohne Vorlauf (Datei) wie bisher.
+- Tonart-Vorschlag (`guessKey`, Krumhansl-Schmuckler, Dur/Moll): „Sounds like A minor“, Einrasten in Projekt- oder
+  erkannte Tonart, Knopf „Use as project key“ (eigener Undo-Schritt).
+Geprüft: 159 Tests (neu u. a. Kreismittel, Tonart Dur/Moll/transponiert, Rauschmessung mit Klicks, Gate, Regler-Mitte =
+alte Werte, ganze Kette: −45 Cent verstimmte Melodie mit Streuung → mit Ausgleich alle Töne richtig, ohne nicht).
+Browser mit Ersatz-Mikrofon (A-Moll-Melodie, −45 Cent, Rauschen −51 dB): Prüfansicht zeigt 16/16 richtige Töne,
+„45 cents flat“, „Room noise −51 dB“, „Sounds like A minor“; ohne Ausgleich 5 falsche Töne; Anhören aller drei
+Varianten (Pegel am Master), Start/Stopp, Tonart übernehmen, Spur anlegen, Audiodatei-Weg, Handygröße, Escape.
+Nicht geprüft: echtes Summen mit echtem Mikrofon – bitte selbst ausprobieren.
+
 ## Audiolast allgemein gesenkt: schlanke Stimmen + größerer Puffer (27.10.2026)
 
 - Audio-Kontext mit `latencyHint: 'playback'` (singletons.ts): Puffer 10 → 20 ms, ≈ +10 ms Verzögerung beim Vorhören.

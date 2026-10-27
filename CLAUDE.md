@@ -44,10 +44,12 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
   Clips, die ab Tick 0 laufen und sich je nach eigener Länge wiederholen.
   Drums: `drums/kits.ts` beschreibt Kits als Daten (PieceSpec je Stimme), `drums/pieces.ts` baut sie;
   Kits erscheinen in der Registry als Kategorie `drums` und sind normale Voices (Tonhöhe = Stimme).
-- `src/pitch/` – Summen → Noten: `analyze.ts` (pitchy-Frames, Glättung), `segment.ts` (Noten),
-  `convert.ts` (Sekunden → Ticks, Latenz, Quantisierung, Kurve), `calibrate.ts` (Klick-Messung) sind rein
-  und getestet; `recorder.ts` (AudioWorklet-Aufnahme, Datei-Dekodierung) braucht den Browser.
-  Ablauf/Dialogzustand in `app/recording.ts`. Test im Browser: `getUserMedia` durch einen Oszillator ersetzen
+- `src/pitch/` – Summen → Noten: `analyze.ts` (pitchy-Messung, Schwellen/Gate, Rauschschätzung, Glättung),
+  `segment.ts` (Noten), `intonation.ts` (eigene Stimmung, Tonart-Schätzung), `convert.ts` (`measureHum` = teure
+  Messung einmal je Aufnahme, `interpretHum` = billige Auswertung mit Reglern `HumSettings`; Sekunden → Ticks, Latenz,
+  Quantisierung, Kurve), `calibrate.ts` (Klick-Messung) sind rein und getestet; `recorder.ts` (AudioWorklet-Aufnahme,
+  Datei-Dekodierung) braucht den Browser. Ablauf/Dialogzustand in `app/recording.ts` (Aufnahme → Prüfansicht
+  `ui/record/Review.tsx` → Spur). Test im Browser: `getUserMedia` durch einen Oszillator ersetzen
   (siehe docs/PROGRESS.md, Etappe 4) – `__hp.recording` ist in der Test-Harness.
 - Zeitleiste: `model/ops/arrangement.ts` (Platzierungen: Fenster, Ereignisse, Schneiden, Trimmen, Strecken,
   Clips verwalten), `audio/events.ts` (Modus `arrangement` mit Startmarke und Loop, Song-Abschnitte),

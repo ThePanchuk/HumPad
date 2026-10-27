@@ -72,6 +72,8 @@ export class AudioEngine {
   private listeners = new Set<() => void>();
   private startPromise: Promise<void> | null = null;
   private presetPreviews = new Map<string, { voice: Voice; timer: number }>();
+  private auditioning: { voice: Voice | null; source: AudioBufferSourceNode | null; onEnd?: () => void; timer: number } | null =
+    null;
   /** Loopstation: Laufzeitzustand der Pads (überlebt Stopps nicht). */
   private padRuntime: PadRuntime = createPadRuntime();
   /** Hörbarer Zustand der Pads für die Oberfläche (wird zur Klangzeit aktualisiert). */
@@ -488,6 +490,60 @@ export class AudioEngine {
       e.voice.dispose();
       this.presetPreviews.delete(presetId);
     }, total * 1000);
+  }
+
+  /**
+   * Probehören im Aufnahme-Dialog: erkannte Noten mit einem Preset und/oder die Aufnahme selbst, zeitgleich.
+   * Unabhängig vom Vorhör-Schalter (man drückt ausdrücklich ▶). `onEnd` kommt nach dem Ende oder Abbruch.
+   */
+  async audition(o: {
+    presetId: string;
+    notes: { pitch: number; time: number; duration: number; velocity: number }[];
+    /** Aufnahme; `offset` = Sekunde der Aufnahme, die zu Zeit 0 gehört (negativ = später einsetzen). */
+    recording?: { samples: Float32Array; sampleRate: number; offset: number };
+    duration: number;
+    onEnd?: () => void;
+  }): Promise<void> {
+    await this.ensureStarted();
+    this.stopAudition();
+    const start = Tone.now() + 0.08;
+    const voice = o.notes.length ? getPreset(o.presetId).create() : null;
+    if (voice) {
+      voice.output.connect(this.master!);
+      for (const n of o.notes) voice.play(n.pitch, n.duration, start + n.time, n.velocity);
+    }
+    let source: AudioBufferSourceNode | null = null;
+    if (o.recording) {
+      const raw = Tone.getContext().rawContext as unknown as BaseAudioContext;
+      const { samples, sampleRate, offset } = o.recording;
+      const buffer = raw.createBuffer(1, Math.max(1, samples.length), sampleRate);
+      buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+      source = raw.createBufferSource();
+      source.buffer = buffer;
+      Tone.connect(source, this.master!);
+      if (offset >= 0) source.start(start, offset, o.duration);
+      else source.start(start - offset, 0, Math.max(0.01, o.duration + offset));
+    }
+    const a = { voice, source, onEnd: o.onEnd, timer: 0 };
+    a.timer = window.setTimeout(() => this.stopAudition(), (o.duration + 0.2) * 1000);
+    this.auditioning = a;
+  }
+
+  stopAudition(): void {
+    const a = this.auditioning;
+    if (!a) return;
+    this.auditioning = null;
+    clearTimeout(a.timer);
+    a.voice?.releaseAll();
+    try {
+      a.source?.stop();
+    } catch {
+      // noch nicht gestartet oder schon vorbei
+    }
+    a.source?.disconnect();
+    const voice = a.voice;
+    if (voice) window.setTimeout(() => voice.dispose(), 1500); // Release ausklingen lassen
+    a.onEnd?.();
   }
 
   /** Laufende Klang-Vorschauen sofort beenden (z. B. wenn das Vorhören ausgeschaltet wird). */

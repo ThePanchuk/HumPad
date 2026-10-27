@@ -1,10 +1,20 @@
 import { createNote } from '../model/factory';
 import { quantizeNote } from '../model/ops/quantize';
 import { snapToScale } from '../model/scales';
-import { secondsToTicks } from '../model/time';
+import { secondsToTicks, ticksToSeconds } from '../model/time';
 import type { Key, Note, PitchPoint, Tick } from '../model/types';
-import { DEFAULT_DETECT, detectPitchFrames, smoothFrames, type PitchFrame } from './analyze';
-import { segmentNotes, type RawNote } from './segment';
+import {
+  classifyFrames,
+  DEFAULT_DETECT,
+  estimateNoise,
+  measureFrames,
+  smoothFrames,
+  type ClassifyOptions,
+  type MeasuredFrame,
+  type PitchFrame,
+} from './analyze';
+import { guessKey, tuningOffset, type KeyGuess } from './intonation';
+import { segmentNotes, type RawNote, type SegmentOptions } from './segment';
 
 // Zeitachse: Sekunden der Aufnahme → Ticks im Clip, mit Latenzausgleich.
 
@@ -79,13 +89,6 @@ export function framesToCurve(frames: PitchFrame[], m: TimeMapping, clipLength: 
   return out;
 }
 
-export interface HumResult {
-  notes: Note[];
-  curve: PitchPoint[];
-  frames: PitchFrame[];
-  raw: RawNote[];
-}
-
 /**
  * Das Analysefenster erkennt einen Ton schon, bevor er ganz drin ist (und noch kurz danach):
  * Einsätze kommen dadurch etwa 0,3 Fensterlängen zu früh, Enden zu spät. Hier ausgeglichen.
@@ -94,10 +97,107 @@ export function windowBias(windowSize: number, sampleRate: number): number {
   return (0.3 * windowSize) / sampleRate;
 }
 
-/** Gesamte Kette: Samples → Frames → Glättung → Noten → Clip. */
-export function analyzeHum(samples: Float32Array, sampleRate: number, o: ConvertOptions): HumResult {
-  const frames = smoothFrames(detectPitchFrames(samples, sampleRate));
+/** Regler im Aufnahme-Dialog. 50 = bisherige Standardwerte. */
+export interface HumSettings {
+  /** 0–100: wie leicht etwas als Ton zählt (Klarheit, Pegel-Gate). */
+  sensitivity: number;
+  /** Kürzeste Note (ms). */
+  minNoteMs: number;
+  /** 0–100: wie leicht eine Note geteilt wird (Tonwechsel, erneutes Ansetzen). */
+  splitting: number;
+  /** Eigene Stimmung (gemeinsame Abweichung aller Töne) vor dem Runden herausrechnen. */
+  correctTuning: boolean;
+}
+
+export const DEFAULT_HUM_SETTINGS: HumSettings = { sensitivity: 50, minNoteMs: 90, splitting: 50, correctTuning: true };
+
+/** 0 → lo, 50 → mid, 100 → hi, dazwischen linear. */
+function scale3(v: number, lo: number, mid: number, hi: number): number {
+  const t = Math.min(100, Math.max(0, v));
+  return t <= 50 ? lo + ((mid - lo) * t) / 50 : mid + ((hi - mid) * (t - 50)) / 50;
+}
+
+export function classifyParams(s: HumSettings): Partial<ClassifyOptions> {
+  return {
+    minClarity: scale3(s.sensitivity, 0.92, 0.8, 0.6),
+    gateRatio: scale3(s.sensitivity, 0.25, 0.12, 0.04),
+    noiseFactor: scale3(s.sensitivity, 4, 2.5, 1.5),
+  };
+}
+
+export function segmentParams(s: HumSettings): Partial<SegmentOptions> {
+  return {
+    minDuration: s.minNoteMs / 1000,
+    splitSemitones: scale3(s.splitting, 1.4, 0.8, 0.5),
+    changeFrames: Math.round(scale3(s.splitting, 7, 4, 2)),
+    gapFrames: Math.round(scale3(s.splitting, 6, 3, 2)),
+    dipRatio: scale3(s.splitting, 0.2, 0.35, 0.55),
+    reattackRatio: scale3(s.splitting, 0.8, 0.7, 0.6),
+  };
+}
+
+/** Teurer Teil der Auswertung, einmal je Aufnahme: Messwerte je Frame und Grundrauschen. */
+export interface HumMeasurement {
+  frames: MeasuredFrame[];
+  /** Grundrauschen aus dem Vorzähler (RMS), null ohne stille Vorlaufzeit (z. B. Audiodatei). */
+  noise: number | null;
+}
+
+/** Wer im Vorzähler schon einatmet oder früh einsetzt, soll die Rauschmessung nicht stören. */
+const NOISE_MARGIN = 0.15;
+
+export function measureHum(samples: Float32Array, sampleRate: number, m: TimeMapping): HumMeasurement {
+  const frames = measureFrames(samples, sampleRate);
+  // Aufnahmezeit, zu der Clip-Tick 0 beim Mikrofon ankommt
+  const zero = m.latency + ticksToSeconds(-m.startTick, m.bpm);
+  const noise = estimateNoise(frames, zero - NOISE_MARGIN, DEFAULT_DETECT.windowSize / sampleRate);
+  return { frames, noise };
+}
+
+export interface HumOptions extends Omit<ConvertOptions, 'snapKey'> {
+  /** 'detected' = in die erkannte Tonart der Aufnahme einrasten. */
+  snapKey: Key | 'detected' | null;
+  settings?: HumSettings;
+}
+
+export interface HumResult {
+  notes: Note[];
+  curve: PitchPoint[];
+  frames: PitchFrame[];
+  raw: RawNote[];
+  /** Gemessene eigene Stimmung (Halbtöne, −0,5 … +0,5), unabhängig davon, ob ausgeglichen wurde. */
+  tuning: number;
+  noise: number | null;
+  key: KeyGuess | null;
+}
+
+/** Billiger Teil: Messwerte mit den Reglern zu Noten auswerten (beliebig oft wiederholbar). */
+export function interpretHum(meas: HumMeasurement, sampleRate: number, o: HumOptions): HumResult {
+  const s = o.settings ?? DEFAULT_HUM_SETTINGS;
+  const frames = smoothFrames(classifyFrames(meas.frames, { ...classifyParams(s), noise: meas.noise }));
   const bias = windowBias(DEFAULT_DETECT.windowSize, sampleRate);
-  const raw = segmentNotes(frames).map((r) => ({ ...r, start: r.start + bias, end: Math.max(r.start + bias + 0.01, r.end - bias) }));
-  return { notes: rawToClipNotes(raw, o), curve: framesToCurve(frames, o, o.clipLength), frames, raw };
+  const segmented = segmentNotes(frames, segmentParams(s)).map((r) => ({
+    ...r,
+    start: r.start + bias,
+    end: Math.max(r.start + bias + 0.01, r.end - bias),
+  }));
+  const tuning = tuningOffset(segmented);
+  const shift = s.correctTuning ? tuning : 0;
+  const raw = segmented.map((r) => ({ ...r, midi: Math.round(r.meanMidi - shift) }));
+  const key = guessKey(raw.map((r) => ({ pitch: r.midi, duration: r.end - r.start })));
+  const snapKey = o.snapKey === 'detected' ? (key?.key ?? null) : o.snapKey;
+  return {
+    notes: rawToClipNotes(raw, { ...o, snapKey }),
+    curve: framesToCurve(frames, o, o.clipLength),
+    frames,
+    raw,
+    tuning,
+    noise: meas.noise,
+    key,
+  };
+}
+
+/** Gesamte Kette: Samples → Frames → Glättung → Noten → Clip. */
+export function analyzeHum(samples: Float32Array, sampleRate: number, o: HumOptions): HumResult {
+  return interpretHum(measureHum(samples, sampleRate, o), sampleRate, o);
 }

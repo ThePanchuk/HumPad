@@ -40,23 +40,64 @@ function percentile(values: number[], p: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 }
 
-export function detectPitchFrames(
+/** Rohmessung je Frame (teuer, einmal je Aufnahme): Frequenz, Klarheit, Pegel. */
+export interface MeasuredFrame {
+  time: number;
+  freq: number;
+  clarity: number;
+  rms: number;
+}
+
+/** Schwellen, mit denen Messwerte als stimmhaft gelten (billig, beliebig oft neu anwendbar). */
+export interface ClassifyOptions {
+  minClarity: number;
+  minFreq: number;
+  maxFreq: number;
+  /** Pegel-Gate als Anteil des lauten Pegels (95. Perzentil): Atem fällt weg. */
+  gateRatio: number;
+  /** Gemessenes Grundrauschen (RMS) oder null, wenn es keine stille Vorlaufzeit gab. */
+  noise: number | null;
+  /** Gate mindestens so viel über dem Grundrauschen. */
+  noiseFactor: number;
+}
+
+export const DEFAULT_CLASSIFY: ClassifyOptions = {
+  minClarity: DEFAULT_DETECT.minClarity,
+  minFreq: DEFAULT_DETECT.minFreq,
+  maxFreq: DEFAULT_DETECT.maxFreq,
+  gateRatio: 0.12,
+  noise: null,
+  noiseFactor: 2.5,
+};
+
+export function measureFrames(
   samples: Float32Array,
   sampleRate: number,
-  opts: Partial<DetectOptions> = {},
-): PitchFrame[] {
+  opts: Partial<Pick<DetectOptions, 'windowSize' | 'hopSeconds'>> = {},
+): MeasuredFrame[] {
   const o = { ...DEFAULT_DETECT, ...opts };
   const hop = Math.max(1, Math.round(sampleRate * o.hopSeconds));
   if (samples.length < o.windowSize) return [];
   const detector = PitchDetector.forFloat32Array(o.windowSize);
-  const raw: { time: number; freq: number; clarity: number; rms: number }[] = [];
+  const raw: MeasuredFrame[] = [];
   for (let i = 0; i + o.windowSize <= samples.length; i += hop) {
     const frame = samples.subarray(i, i + o.windowSize);
     const [freq, clarity] = detector.findPitch(frame, sampleRate);
     raw.push({ time: (i + o.windowSize / 2) / sampleRate, freq, clarity, rms: rmsOf(frame) });
   }
-  // Pegel-Gate relativ zur lautesten Stelle: Atem und Raumrauschen fallen weg.
-  const gate = Math.max(0.006, 0.12 * percentile(raw.map((r) => r.rms), 0.95));
+  return raw;
+}
+
+/** Pegel, ab dem ein Frame als Ton zählt. Ohne Rauschmessung gilt eine feste Untergrenze. */
+export function levelGate(raw: MeasuredFrame[], o: ClassifyOptions): number {
+  const loud = percentile(raw.map((r) => r.rms), 0.95);
+  const floor = o.noise !== null ? Math.max(0.0008, o.noise * o.noiseFactor) : 0.006;
+  return Math.max(floor, o.gateRatio * loud);
+}
+
+export function classifyFrames(raw: MeasuredFrame[], opts: Partial<ClassifyOptions> = {}): PitchFrame[] {
+  const o = { ...DEFAULT_CLASSIFY, ...opts };
+  const gate = levelGate(raw, o);
   return raw.map((r) => ({
     time: r.time,
     clarity: r.clarity,
@@ -66,6 +107,29 @@ export function detectPitchFrames(
         ? freqToMidi(r.freq)
         : null,
   }));
+}
+
+/**
+ * Grundrauschen aus der Vorlaufzeit (Vorzähler): Median des Pegels aller Frames, deren Fenster
+ * vor `untilSec` endet. Der Median übergeht die kurzen Metronom-Klicks. null bei zu kurzem Vorlauf.
+ */
+export function estimateNoise(raw: MeasuredFrame[], untilSec: number, windowSec: number): number | null {
+  const quiet = raw.filter((r) => r.time + windowSec / 2 <= untilSec).map((r) => r.rms);
+  if (quiet.length < 20) return null;
+  return percentile(quiet, 0.5);
+}
+
+export function detectPitchFrames(
+  samples: Float32Array,
+  sampleRate: number,
+  opts: Partial<DetectOptions> = {},
+): PitchFrame[] {
+  const o = { ...DEFAULT_DETECT, ...opts };
+  return classifyFrames(measureFrames(samples, sampleRate, o), {
+    minClarity: o.minClarity,
+    minFreq: o.minFreq,
+    maxFreq: o.maxFreq,
+  });
 }
 
 function median(values: number[]): number {

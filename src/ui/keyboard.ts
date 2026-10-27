@@ -5,9 +5,9 @@ import * as pads from '../app/padCommands';
 import * as cmd from '../app/commands';
 import { uiStore } from '../app/singletons';
 import { dialogStore } from './common/dialog';
-import { closeRecordDialog, finishRecording, openRecordDialog, recordStore, startRecording } from '../app/recording';
+import { auditionTake, closeRecordDialog, finishRecording, openRecordDialog, recordStore, startRecording } from '../app/recording';
 
-/** Im Aufnahme-Dialog: Leertaste startet/stoppt, Escape bricht ab. */
+/** Im Aufnahme-Dialog: Leertaste startet/stoppt (in der Prüfansicht: Noten + Aufnahme anhören), Escape bricht ab. */
 function handleRecordKeys(e: KeyboardEvent): void {
   const phase = recordStore.getState().phase;
   if (e.key === 'Escape') {
@@ -17,6 +17,7 @@ function handleRecordKeys(e: KeyboardEvent): void {
     e.preventDefault();
     if (phase === 'setup') void startRecording();
     else if (phase === 'recording') void finishRecording();
+    else if (phase === 'review') void auditionTake('both');
   }
 }
 

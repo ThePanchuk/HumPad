@@ -8,7 +8,7 @@ import type { PadMode } from '../model/types';
 import { nextBoundary, performanceToPlacements } from '../loopstation/padLogic';
 import { analyzeHum } from '../pitch/convert';
 import { MicRecorder, MicUnavailableError } from '../pitch/recorder';
-import { effectiveLatency, recordStore } from './recording';
+import { effectiveLatency, recordStore, snapOption } from './recording';
 import { engine, projectStore, uiStore } from './singletons';
 
 // Loopstation: Pads schalten, Bänke, Performance mitschneiden, Loops live einsummen.
@@ -197,7 +197,7 @@ async function finishLoopRecording(): Promise<void> {
   const project = ps().project;
   const bar = ticksPerBar(project.timeSig);
   const bars = Math.max(1, Math.round((endTick - startTick) / bar));
-  const { grid, strength, snapKey, presetId } = recordStore.getState();
+  const { grid, strength, settings, presetId } = recordStore.getState();
   const result = analyzeHum(data.samples, data.sampleRate, {
     bpm: project.bpm,
     startTick: sampleStartTick,
@@ -205,7 +205,8 @@ async function finishLoopRecording(): Promise<void> {
     clipLength: bars * bar,
     grid: gridTicks(grid),
     strength,
-    snapKey: snapKey ? project.key : null,
+    snapKey: snapOption(project),
+    settings,
   });
   if (result.notes.length === 0) {
     ls().set({ phase: 'idle' });

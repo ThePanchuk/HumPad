@@ -12,9 +12,9 @@ import {
 } from '../../app/recording';
 import { useProject } from '../../app/singletons';
 import { CATEGORIES, PRESETS } from '../../audio/instruments/registry';
-import { noteName, PITCH_CLASS_NAMES, SCALES } from '../../model/scales';
-import type { GridId } from '../../model/time';
+import { noteName } from '../../model/scales';
 import { NumberField } from '../common/NumberField';
+import { Review } from './Review';
 
 /** Als claude.ai-Artefakt eingebettet: dort ist kein Mikrofon erlaubt. */
 const EMBEDDED = typeof (window as Window & { claude?: { use?: unknown } }).claude?.use === 'function';
@@ -57,7 +57,8 @@ export function RecordDialog() {
           <>
             <p className="rec-hint">
               Please use <strong>headphones</strong> – otherwise the microphone also picks up the metronome and the tracks.
-              Recording starts after a one-bar count-in.
+              Recording starts after a one-bar count-in – stay quiet during it, HumPad measures the room noise.
+              Afterwards you can listen and adjust quantize, key and detection.
             </p>
             {EMBEDDED && (
               <p className="rec-hint warn">
@@ -110,33 +111,6 @@ export function RecordDialog() {
                   </optgroup>
                 ))}
               </select>
-
-              <label className="rec-label" htmlFor="rec-grid">
-                Quantize
-              </label>
-              <div className="field">
-                <select id="rec-grid" value={s.grid} onChange={(e) => s.set({ grid: e.target.value as GridId })}>
-                  <option value="1/4">1/4</option>
-                  <option value="1/8">1/8</option>
-                  <option value="1/16">1/16</option>
-                </select>
-                <input
-                  type="range"
-                  aria-label="Quantize strength"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={Math.round(s.strength * 100)}
-                  onChange={(e) => s.set({ strength: Number(e.target.value) / 100 })}
-                />
-                <span className="unit pct">{Math.round(s.strength * 100)}%</span>
-              </div>
-
-              <span className="rec-label">Key</span>
-              <label className="check">
-                <input type="checkbox" checked={s.snapKey} onChange={(e) => s.set({ snapKey: e.target.checked })} />
-                Snap to {PITCH_CLASS_NAMES[key.root]} {SCALES[key.scale].label}
-              </label>
 
               <span className="rec-label">Latency</span>
               <div className="field rec-latency">
@@ -228,6 +202,7 @@ export function RecordDialog() {
         )}
 
         {s.phase === 'analyzing' && <p className="rec-status">Analyzing …</p>}
+        {s.phase === 'review' && s.review && <Review s={s} projectKey={key} />}
         {s.phase === 'calibrating' && (
           <p className="rec-status">Measuring the latency – please stay quiet, the clicks come from the speaker …</p>
         )}
