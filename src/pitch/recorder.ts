@@ -84,7 +84,9 @@ export class MicRecorder {
     const ctx = Tone.getContext();
     if (!workletLoaded) {
       const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-      workletLoaded = ctx.addAudioWorkletModule(url);
+      // Direkt am AudioContext laden: Tones addAudioWorkletModule lädt je Kontext nur ein einziges Modul und
+      // ignoriert jede weitere URL – war z. B. schon der BitCrusher (Triangle-Klang) da, fehlte dieses Worklet.
+      workletLoaded = (ctx.rawContext as unknown as BaseAudioContext).audioWorklet.addModule(url);
     }
     await workletLoaded;
     const source = ctx.createMediaStreamSource(stream);

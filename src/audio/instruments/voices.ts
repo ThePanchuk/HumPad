@@ -1,5 +1,4 @@
 import * as Tone from 'tone';
-import { RELEASE_MARGIN, voicesNeeded, type PlannedNote } from './polyphony';
 
 // Bausteine für Presets: gemeinsame Hülle (Voice) um Tone-Synths und eigene Stimmen.
 
@@ -7,10 +6,6 @@ export interface Voice {
   readonly output: Tone.ToneAudioNode;
   play(pitch: number, durationSec: number, time: number, velocity: number): void;
   releaseAll(time?: number): void;
-  /** Vor der Wiedergabe: so viele Stimmen anlegen, wie diese Noten brauchen (polyfone Klänge). */
-  prepare?(notes: PlannedNote[]): void;
-  /** Stille Stimmen entsorgen (nach dem Stopp). */
-  trim?(): void;
   dispose(): void;
 }
 
@@ -32,147 +27,35 @@ function chainTo(source: { connect(node: Tone.InputNode): unknown }, chain: Tone
   prev.connect(output);
 }
 
-type PooledSynth = Tone.Synth | Tone.MonoSynth | Tone.FMSynth;
-
-interface Slot<V> {
-  v: V;
-  /** Beginn der zuletzt zugeteilten Note (Kontextzeit). */
-  start: number;
-  /** Bis hierhin klingt die Stimme (Ende + Release). */
-  until: number;
-  /** Frequenz der zuletzt zugeteilten Note. */
-  freq: number;
-}
-
 /**
- * Polyfoner Stimmen-Pool als Ersatz für Tone.PolySynth. PolySynth verteilt Stimmen erst
- * kurz vor dem Einsatz und verwirft neue Noten, sobald alle Stimmen belegt sind
- * („Max polyphony exceeded. Note dropped.“) – bei vollen Akkorden oder langen Noten
- * fehlten dann ganze Anschläge. Der Pool teilt sofort beim Planen zu und übernimmt
- * notfalls die älteste klingende Stimme (Voice Stealing), statt die neue Note zu verwerfen.
- *
- * Rechenlast (in Echtzeit gemessen): Jede Tone-Stimme kostet, solange sie existiert – auch still
- * (FM-Synth ≈ 0,75 % des Audio-Threads; Abkoppeln spart nichts, nur Entsorgen). Und das Anlegen kostet
- * 2–7 ms auf dem Hauptthread – mitten in der Wiedergabe lässt das Noten zu spät kommen. Darum:
- * - dieselbe Tonhöhe schlägt die Stimme neu an, die sie gerade spielt (wie eine Klaviersaite),
- * - `prepare()` legt vor dem Start so viele Stimmen an, wie die Noten brauchen,
- * - `trim()` entsorgt stille Stimmen nach dem Stopp.
+ * Tone-Synths verlangen streng steigende Startzeiten; ein Akkord auf einer einstimmigen Spur oder zwei
+ * Vorhör-Töne im selben Moment würfen sonst einen Fehler (und brächen die Wiedergabe ab).
+ * Liefert die nächste zulässige Startzeit.
  */
-export class VoicePool {
-  readonly output = new Tone.Gain(1);
-  private slots: Slot<PooledSynth>[] = [];
-
-  constructor(Ctor: typeof Tone.Synth, options: ConstructorParameters<typeof Tone.Synth>[0], max?: number);
-  constructor(Ctor: typeof Tone.MonoSynth, options: ConstructorParameters<typeof Tone.MonoSynth>[0], max?: number);
-  constructor(Ctor: typeof Tone.FMSynth, options: ConstructorParameters<typeof Tone.FMSynth>[0], max?: number);
-  constructor(
-    private Ctor: new (options: never) => PooledSynth,
-    private options: unknown,
-    private max = 32,
-  ) {}
-
-  connect(node: Tone.InputNode): this {
-    this.output.connect(node);
-    return this;
-  }
-
-  triggerAttackRelease(freq: number, duration: number, time: number, velocity = 1): void {
-    const slot = this.allocate(freq, time);
-    if (!slot) return;
-    slot.v.triggerAttackRelease(freq, duration, time, velocity);
-    slot.start = time;
-    slot.freq = freq;
-    slot.until = time + duration + this.release() + RELEASE_MARGIN;
-  }
-
-  prepare(notes: PlannedNote[]): void {
-    const need = voicesNeeded(notes, this.release(), this.max);
-    while (this.slots.length < need) this.addSlot(-Infinity, 0);
-  }
-
-  /**
-   * Stille Stimmen entsorgen (Maßstab `currentTime`). Nicht im Offline-Kontext: Dort sind alle Noten
-   * vorab geplant und Tone simuliert die Zeit vor dem eigentlichen Rendern.
-   */
-  trim(): void {
-    if (this.output.context.isOffline) return;
-    const now = this.output.context.currentTime;
-    this.slots = this.slots.filter((s) => {
-      if (s.until > now) return true;
-      s.v.dispose();
-      return false;
-    });
-  }
-
-  private release(): number {
-    const v = this.slots[0]?.v ?? this.addSlot(-Infinity, 0).v;
-    return Tone.Time(v.envelope.release).toSeconds();
-  }
-
-  private addSlot(time: number, freq: number): Slot<PooledSynth> {
-    const v = new this.Ctor(this.options as never);
-    v.connect(this.output);
-    const slot = { v, start: time, until: time, freq };
-    this.slots.push(slot);
-    return slot;
-  }
-
-  private allocate(freq: number, time: number): Slot<PooledSynth> | null {
-    // Gleiche Tonhöhe, die noch klingt: dieselbe Stimme neu anschlagen
-    const same = this.slots.find((s) => s.freq === freq && s.start <= time && s.until > time);
-    if (same) return same;
-    const free = this.slots.find((s) => s.until <= time);
-    if (free) return free;
-    if (this.slots.length < this.max) return this.addSlot(time, freq);
-    // Älteste Note übernehmen (nur Stimmen, deren letzte Note nicht nach `time` beginnt)
-    let oldest: Slot<PooledSynth> | null = null;
-    for (const s of this.slots) if (s.start <= time && (!oldest || s.start < oldest.start)) oldest = s;
-    return oldest;
-  }
-
-  releaseAll(time = Tone.now()): void {
-    for (const s of this.slots) {
-      if (s.until <= time) continue;
-      if (s.start > time) {
-        // Schon geplanten Einsatz zurücknehmen, sonst erklingt er nach dem Stopp noch
-        for (const key of ['envelope', 'modulationEnvelope', 'filterEnvelope'] as const) {
-          const env = (s.v as unknown as Record<string, Tone.Envelope | undefined>)[key];
-          env?.cancel(time);
-        }
-      }
-      s.v.triggerRelease(time);
-      s.start = Math.min(s.start, time);
-      s.until = time + this.release() + RELEASE_MARGIN;
-    }
-  }
-
-  dispose(): void {
-    for (const s of this.slots) s.v.dispose();
-    this.slots = [];
-    this.output.dispose();
-  }
+export function strictStart(): (time: number) => number {
+  let last = -Infinity;
+  return (time) => (last = Math.max(time, last + 0.001));
 }
 
-/** Polyfon (VoicePool) oder monofon (MonoSynth, z. B. Bass mit Glide). */
+/** Hülle um einen einstimmigen Tone-Synth (z. B. MonoSynth-Bass mit Glide); polyfone Klänge: native.ts. */
 export function synthVoice(
-  synth: VoicePool | Triggerable,
+  synth: Triggerable,
   chain: Tone.ToneAudioNode[] = [],
   extra: { onPlay?: (durationSec: number, time: number, velocity: number) => void; dispose?: () => void } = {},
 ): Voice {
   const output = new Tone.Gain(1);
   chainTo(synth, chain, output);
+  const next = strictStart();
   return {
     output,
     play(pitch, durationSec, time, velocity) {
-      synth.triggerAttackRelease(midiToFreq(pitch), durationSec, time, velocity);
-      extra.onPlay?.(durationSec, time, velocity);
+      const t = next(time);
+      synth.triggerAttackRelease(midiToFreq(pitch), durationSec, t, velocity);
+      extra.onPlay?.(durationSec, t, velocity);
     },
     releaseAll(time) {
-      if (synth instanceof VoicePool) synth.releaseAll(time);
-      else if ('triggerRelease' in synth) (synth as unknown as Tone.MonoSynth).triggerRelease(time);
+      if ('triggerRelease' in synth) (synth as unknown as Tone.MonoSynth).triggerRelease(time);
     },
-    prepare: synth instanceof VoicePool ? (notes) => synth.prepare(notes) : undefined,
-    trim: synth instanceof VoicePool ? () => synth.trim() : undefined,
     dispose() {
       synth.dispose();
       chain.forEach((n) => n.dispose());

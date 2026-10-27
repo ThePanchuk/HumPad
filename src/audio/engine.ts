@@ -24,7 +24,6 @@ import {
 import { automationGain } from '../model/ops/mixer';
 import { createEffect, type EffectNode } from './effects/builders';
 import { getPreset, type Voice } from './instruments/registry';
-import type { PlannedNote } from './instruments/polyphony';
 import { Scheduler } from './scheduler';
 
 // Audio-Engine: liest das Projekt (nur lesend) und gleicht den Tone.js-Graphen ab.
@@ -73,7 +72,6 @@ export class AudioEngine {
   private listeners = new Set<() => void>();
   private startPromise: Promise<void> | null = null;
   private presetPreviews = new Map<string, { voice: Voice; timer: number }>();
-  private trimTimer = 0;
   /** Loopstation: Laufzeitzustand der Pads (überlebt Stopps nicht). */
   private padRuntime: PadRuntime = createPadRuntime();
   /** Hörbarer Zustand der Pads für die Oberfläche (wird zur Klangzeit aktualisiert). */
@@ -356,7 +354,6 @@ export class AudioEngine {
     this.playState = state;
     if (state.mode === 'pads') this.padRuntime = state.runtime;
     transport.ticks = 0;
-    this.prepareVoices(state);
     this.scheduler.start();
     transport.start('+0.05');
     this.emit();
@@ -389,38 +386,6 @@ export class AudioEngine {
       ch.fade.gain.cancelScheduledValues(now);
       ch.fade.gain.setValueAtTime(1, now);
     }
-    this.scheduleTrim();
-  }
-
-  /**
-   * Stimmen für die anstehende Wiedergabe vorab anlegen: Das Anlegen kostet Millisekunden auf dem
-   * Hauptthread – mitten im Stück kämen Noten dadurch zu spät. Betrachtet werden bis zu 32 Takte.
-   */
-  private prepareVoices(state: PlayState): void {
-    if (state.mode === 'pads') return;
-    const p = this.project;
-    const end = playbackEnd(p, state) ?? Infinity;
-    const span = Math.min(end, 32 * ticksPerBar(p.timeSig));
-    const byTrack = new Map<TrackId, PlannedNote[]>();
-    for (const ev of collectEvents(p, state, 0, span, false)) {
-      if (ev.kind !== 'note') continue;
-      let list = byTrack.get(ev.trackId);
-      if (!list) byTrack.set(ev.trackId, (list = []));
-      list.push({ time: ticksToSeconds(ev.tick, p.bpm), duration: ticksToSeconds(ev.duration, p.bpm), pitch: ev.pitch });
-    }
-    for (const [id, notes] of byTrack) this.channels.get(id)?.voice.prepare?.(notes);
-  }
-
-  /** Nach Stopp oder Vorhören: stille Stimmen entsorgen, sobald sie ausgeklungen sind (sie kosten sonst Rechenzeit). */
-  private scheduleTrim(): void {
-    clearTimeout(this.trimTimer);
-    this.trimTimer = window.setTimeout(() => {
-      if (this.isPlaying) return;
-      for (const ch of this.channels.values()) {
-        ch.voice.trim?.();
-        ch.previewVoice?.trim?.();
-      }
-    }, 2500);
   }
 
   get isPlaying(): boolean {
@@ -487,7 +452,6 @@ export class AudioEngine {
       ch.previewVoice.output.connect(ch.insert);
     }
     ch.previewVoice.play(pitch, durationSec, Tone.now(), velocity);
-    if (!this.isPlaying) this.scheduleTrim();
   }
 
   /** Spielt die Vorhör-Phrase eines Presets, ohne eine Spur zu verändern. */
@@ -548,7 +512,6 @@ export class AudioEngine {
 
   dispose(): void {
     this.stopInternal();
-    clearTimeout(this.trimTimer);
     this.unsubscribe?.();
     for (const ch of this.channels.values()) disposeChannel(ch);
     this.channels.clear();

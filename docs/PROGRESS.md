@@ -9,6 +9,26 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Audiolast allgemein gesenkt: schlanke Stimmen + größerer Puffer (27.10.2026)
+
+- Audio-Kontext mit `latencyHint: 'playback'` (singletons.ts): Puffer 10 → 20 ms, ≈ +10 ms Verzögerung beim Vorhören.
+- Neue Stimmen-Engine `audio/instruments/native.ts`: je Note ein paar direkte Web-Audio-Knoten (Oszillatoren, Gains,
+  Biquads), die nach dem Ausklingen enden – keine Kosten im Ruhezustand, Anlegen ≈ 0,3 ms. Rechnet wie Tone 15
+  (Envelope-Kurven, FMSynth mit Träger/Modulator −10 dB, MonoSynth-Filterhüllkurve mit Exponent 2 als Werteverlauf,
+  FatOscillator-Verstimmung/Phasen/Pegel, Pulswelle bandbegrenzt ohne Gleichanteil). Gleiche Tonhöhe schlägt neu an,
+  höchstens 48 Noten je Spur. Alle polyfonen Presets umgestellt; Sub-Bass (einstimmig mit Glide) und Drums bleiben Tone.
+- `VoicePool`, `polyphony.ts`, `prepare/trim` entfernt (nicht mehr nötig).
+- Klangabgleich alt/neu (Testphrase, Offline): Pegel ≤ 0,9 dB, Lautstärkeverlauf ≤ 1,5 dB, Helligkeit Saw Lead ±2 %;
+  Pulswellen ohne die Gleichanteil-Knacker von Tone.
+- Echtzeit-Last mit dem Nutzerprojekt (FM-Keys-Akkorde): 44 % (Tone) → 14 % (Pool) → ≈ 6 % (Messauflösung ±5 %);
+  Start 49 ms statt 154 ms; Export-Rendering 9,5× statt 1,25× Echtzeit; keine verspäteten Noten.
+- Nebenbei gefundene ältere Fehler: (1) Tones `addAudioWorkletModule` lädt je Kontext nur EIN Modul – nach dem
+  BitCrusher (Triangle) fehlte das Aufnahme-Worklet → Aufnahme lädt jetzt direkt über `audioWorklet.addModule`.
+  (2) Einstimmige Tone-Synths (Sub-Bass, Flöten-Atem, Drum-Bausteine) warfen bei gleichzeitigen Tönen
+  „Start time must be strictly greater“ und brachen die Wiedergabe ab → `strictStart()`.
+Geprüft: 143 Tests, Typprüfung, Build; im Browser alle Instrumente/Kits mit Akkorden, Doppeltönen, Vorhören, Pads,
+Aufnahme nach Triangle (Ersatz-Mikrofon), Export – ohne Fehler.
+
 ## Fehler: Knackser und Verzögerungen bei dichten Akkorden (26.10.2026)
 
 Anlass: Nutzerprojekt mit FM-Keys, 6-Ton-Akkorde je zweimal als Sechzehntel (Release 0,9 s).

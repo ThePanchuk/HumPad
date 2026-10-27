@@ -35,9 +35,11 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
   `scheduler.ts` plant alle 1/16 das nächste Fenster; `events.ts` ist die reine Ereignislogik
   (Transport läuft linear ohne Tone-Loop, Wiederholungen berechnet `events.ts`).
   `instruments/registry.ts` = Kategorien + Preset-Liste, `presets.ts` = Klangdefinitionen,
-  `voices.ts` = Hüllen (`synthVoice`, `lfsrNoiseVoice`) und `VoicePool` (polyfon mit Voice Stealing – statt `Tone.PolySynth`, das Noten verwirft; gleiche Tonhöhe
-  schlägt neu an, `prepare()` vor dem Start, `trim()` nach dem Stopp – Tone-Stimmen kosten auch still Rechenzeit
-  und ihr Anlegen blockiert den Hauptthread). Last in Echtzeit messen: siehe docs/PROGRESS.md („Knackser“). Neues Preset = Eintrag in `presets.ts`
+  `native.ts` = schlanke polyfone Stimmen aus direkten Web-Audio-Knoten je Note (rechnen wie Tone-Synths;
+  Tone-Stimmen kosten auch still Rechenzeit und ihr Anlegen blockiert den Hauptthread – nicht zurückwechseln),
+  `voices.ts` = Hüllen für einstimmige Tone-Synths (`synthVoice`, `strictStart` gegen gleiche Startzeiten) und
+  `lfsrNoiseVoice`. Last in Echtzeit messen: siehe docs/PROGRESS.md („Knackser“). Worklets nie über Tones
+  `addAudioWorkletModule` laden (nur ein Modul je Kontext) – `rawContext.audioWorklet.addModule`. Neues Preset = Eintrag in `presets.ts`
   (Pegel auf ca. −22 dB RMS der Vorhör-Phrase angleichen). Wiedergabe: `PlayState` = Liste von
   Clips, die ab Tick 0 laufen und sich je nach eigener Länge wiederholen.
   Drums: `drums/kits.ts` beschreibt Kits als Daten (PieceSpec je Stimme), `drums/pieces.ts` baut sie;

@@ -1,3 +1,4 @@
+import * as Tone from 'tone';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { AudioEngine, type PadSnapshot } from '../audio/engine';
@@ -7,6 +8,10 @@ import { createProjectStore } from '../state/projectStore';
 import { createUiStore, type UiState } from '../state/uiStore';
 
 // Anwendungsweite Instanzen. Komponenten lesen über die Hooks, schreiben über commands.ts.
+
+// Größerer Audio-Puffer („playback“ statt „interactive“): Der Audio-Thread hat mehr Zeit je Durchgang und
+// knackt bei hoher Last seltener; kostet nur einige Millisekunden Verzögerung beim Vorhören.
+Tone.setContext(new Tone.Context({ latencyHint: 'playback' }));
 
 // Die Handy-Testversion (Artefakt) startet mit einem Beispiel, sonst leeres Projekt.
 export const projectStore = createProjectStore(import.meta.env.MODE === 'artifact' ? createDemoProject() : undefined);

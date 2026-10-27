@@ -1,4 +1,5 @@
 import * as Tone from 'tone';
+import { strictStart } from '../instruments/voices';
 
 // Synthetische Drum-Bausteine. Ein Kit beschreibt jede Stimme als Datenobjekt (PieceSpec);
 // buildPiece() macht daraus Tone.js-Knoten. Keine Samples.
@@ -154,9 +155,11 @@ export function buildPiece(spec: PieceSpec): Piece {
     }
   }
 
+  const next = strictStart(); // Tone-Synths brauchen streng steigende Startzeiten (doppelte Treffer)
+  const raw = trigger;
   return {
     output,
-    trigger,
+    trigger: (t, v) => raw(next(t), v),
     choke,
     dispose() {
       nodes.forEach((n) => n.dispose());

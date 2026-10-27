@@ -1,8 +1,10 @@
 import * as Tone from 'tone';
-import { lfsrNoiseVoice, synthVoice, VoicePool } from './voices';
+import { nativeVoice } from './native';
+import { lfsrNoiseVoice, strictStart, synthVoice } from './voices';
 import type { InstrumentPreset } from './registry';
 
-// Alle Klangfarben – rein synthetisch aus Tone.js-Bausteinen, keine Samples.
+// Alle Klangfarben – rein synthetisch, keine Samples. Polyfone Klänge laufen über schlanke
+// Web-Audio-Stimmen (native.ts, rechnen wie Tone-Synths), Effekte je Spur über Tone-Bausteine.
 
 const ARP = [[60], [64], [67], [72]];
 const BASS = [[36], [43], [48], [43]];
@@ -10,13 +12,11 @@ const CHORD = [[60, 64, 67], [65, 69, 72]];
 
 function pulse(width: number) {
   return () =>
-    synthVoice(
-      new VoicePool(Tone.Synth, {
-        oscillator: { type: 'pulse', width },
-        envelope: { attack: 0.001, decay: 0.08, sustain: 0.65, release: 0.04 },
-        volume: -15,
-      }),
-    );
+    nativeVoice({
+      osc: { type: 'pulse', width },
+      env: { attack: 0.001, decay: 0.08, sustain: 0.65, release: 0.04 },
+      volume: -15,
+    });
 }
 
 export const CHIP: InstrumentPreset[] = [
@@ -51,12 +51,12 @@ export const CHIP: InstrumentPreset[] = [
     description: 'Soft and stepped – the NES bass',
     previewNotes: BASS.map(([p]) => [p + 12]),
     create: () =>
-      synthVoice(
-        new VoicePool(Tone.Synth, {
-          oscillator: { type: 'triangle' },
-          envelope: { attack: 0.002, decay: 0.05, sustain: 0.9, release: 0.03 },
+      nativeVoice(
+        {
+          osc: { type: 'triangle' },
+          env: { attack: 0.002, decay: 0.05, sustain: 0.9, release: 0.03 },
           volume: -13,
-        }),
+        },
         [new Tone.BitCrusher(5)],
       ),
   },
@@ -82,12 +82,12 @@ export const ELECTRO: InstrumentPreset[] = [
     description: 'Neutral and friendly – good for trying things out',
     previewNotes: ARP,
     create: () =>
-      synthVoice(
-        new VoicePool(Tone.Synth, {
-          oscillator: { type: 'fattriangle', count: 2, spread: 12 },
-          envelope: { attack: 0.005, decay: 0.25, sustain: 0.45, release: 0.35 },
+      nativeVoice(
+        {
+          osc: { type: 'fat', base: 'triangle', count: 2, spread: 12 },
+          env: { attack: 0.005, decay: 0.25, sustain: 0.45, release: 0.35 },
           volume: -5,
-        }),
+        },
         [new Tone.Filter({ frequency: 4200, type: 'lowpass', rolloff: -12 })],
       ),
   },
@@ -98,15 +98,20 @@ export const ELECTRO: InstrumentPreset[] = [
     description: 'Wide and assertive – for lead melodies',
     previewNotes: ARP,
     create: () =>
-      synthVoice(
-        new VoicePool(Tone.MonoSynth, {
-          oscillator: { type: 'fatsawtooth', count: 3, spread: 22 },
-          filter: { type: 'lowpass', Q: 2, rolloff: -24 },
-          envelope: { attack: 0.004, decay: 0.2, sustain: 0.75, release: 0.25 },
-          filterEnvelope: { attack: 0.002, decay: 0.35, sustain: 0.45, release: 0.3, baseFrequency: 600, octaves: 3.2 },
-          volume: -9,
-        }),
-      ),
+      nativeVoice({
+        osc: { type: 'fat', base: 'sawtooth', count: 3, spread: 22 },
+        env: { attack: 0.004, decay: 0.2, sustain: 0.75, release: 0.25 },
+        filter: {
+          type: 'lowpass',
+          Q: 2,
+          rolloff: -24,
+          base: 600,
+          octaves: 3.2,
+          exponent: 2,
+          env: { attack: 0.002, decay: 0.35, sustain: 0.45, release: 0.3 },
+        },
+        volume: -9,
+      }),
   },
   {
     id: 'electro-fm',
@@ -115,17 +120,12 @@ export const ELECTRO: InstrumentPreset[] = [
     description: 'Glassy like an 80s electric piano',
     previewNotes: ARP,
     create: () =>
-      synthVoice(
-        new VoicePool(Tone.FMSynth, {
-          harmonicity: 3.01,
-          modulationIndex: 12,
-          oscillator: { type: 'sine' },
-          modulation: { type: 'sine' },
-          envelope: { attack: 0.002, decay: 1.4, sustain: 0.15, release: 0.9 },
-          modulationEnvelope: { attack: 0.002, decay: 0.45, sustain: 0.08, release: 0.5 },
-          volume: -4,
-        }),
-      ),
+      nativeVoice({
+        osc: { type: 'sine' },
+        env: { attack: 0.002, decay: 1.4, sustain: 0.15, release: 0.9 },
+        fm: { harmonicity: 3.01, index: 12, osc: { type: 'sine' }, env: { attack: 0.002, decay: 0.45, sustain: 0.08, release: 0.5 } },
+        volume: -4,
+      }),
   },
   {
     id: 'electro-sub-bass',
@@ -152,12 +152,12 @@ export const ELECTRO: InstrumentPreset[] = [
     description: 'Soft sound bed that swells slowly – for chords',
     previewNotes: CHORD,
     create: () =>
-      synthVoice(
-        new VoicePool(Tone.Synth, {
-          oscillator: { type: 'fatsawtooth', count: 3, spread: 38 },
-          envelope: { attack: 0.55, decay: 0.5, sustain: 0.8, release: 1.6 },
+      nativeVoice(
+        {
+          osc: { type: 'fat', base: 'sawtooth', count: 3, spread: 38 },
+          env: { attack: 0.55, decay: 0.5, sustain: 0.8, release: 1.6 },
           volume: -14,
-        }),
+        },
         [
           new Tone.Filter({ frequency: 1500, type: 'lowpass', rolloff: -24 }),
           new Tone.Chorus({ frequency: 0.6, delayTime: 4, depth: 0.6, wet: 0.6 }).start(),
@@ -174,16 +174,13 @@ export const CLASSIC: InstrumentPreset[] = [
     description: 'Bright attack, decays on its own',
     previewNotes: ARP,
     create: () =>
-      synthVoice(
-        new VoicePool(Tone.FMSynth, {
-          harmonicity: 1,
-          modulationIndex: 2.2,
-          oscillator: { type: 'custom', partials: [1, 0.35, 0.15, 0.06] },
-          modulation: { type: 'triangle' },
-          envelope: { attack: 0.002, decay: 2.4, sustain: 0.04, release: 0.5 },
-          modulationEnvelope: { attack: 0.002, decay: 0.7, sustain: 0, release: 0.3 },
+      nativeVoice(
+        {
+          osc: { type: 'custom', partials: [1, 0.35, 0.15, 0.06] },
+          env: { attack: 0.002, decay: 2.4, sustain: 0.04, release: 0.5 },
+          fm: { harmonicity: 1, index: 2.2, osc: { type: 'triangle' }, env: { attack: 0.002, decay: 0.7, sustain: 0, release: 0.3 } },
           volume: -3,
-        }),
+        },
         [new Tone.Filter({ frequency: 5200, type: 'lowpass', rolloff: -12 })],
       ),
   },
@@ -194,12 +191,12 @@ export const CLASSIC: InstrumentPreset[] = [
     description: 'Ensemble with a soft attack and vibrato',
     previewNotes: CHORD,
     create: () =>
-      synthVoice(
-        new VoicePool(Tone.Synth, {
-          oscillator: { type: 'fatsawtooth', count: 4, spread: 16 },
-          envelope: { attack: 0.32, decay: 0.3, sustain: 0.85, release: 0.8 },
+      nativeVoice(
+        {
+          osc: { type: 'fat', base: 'sawtooth', count: 4, spread: 16 },
+          env: { attack: 0.32, decay: 0.3, sustain: 0.85, release: 0.8 },
           volume: -16,
-        }),
+        },
         [
           new Tone.Filter({ frequency: 160, type: 'highpass' }),
           new Tone.Filter({ frequency: 2400, type: 'lowpass', rolloff: -24 }),
@@ -221,19 +218,21 @@ export const CLASSIC: InstrumentPreset[] = [
         envelope: { attack: 0.04, decay: 0.12, sustain: 0.18, release: 0.15 },
         volume: -34,
       });
-      const tone = new VoicePool(Tone.Synth, {
-        oscillator: { type: 'custom', partials: [1, 0.18, 0.06, 0.02] },
-        envelope: { attack: 0.07, decay: 0.1, sustain: 0.9, release: 0.18 },
-        volume: -14,
-      });
+      const breathStart = strictStart(); // Atemgeräusch ist einstimmig
       const vibrato = new Tone.Vibrato({ frequency: 4.8, depth: 0.05 });
-      const voice = synthVoice(tone, [vibrato], {
-        onPlay: (dur, time, vel) => breath.triggerAttackRelease(dur, time, vel),
-        dispose: () => {
+      const voice = nativeVoice(
+        {
+          osc: { type: 'custom', partials: [1, 0.18, 0.06, 0.02] },
+          env: { attack: 0.07, decay: 0.1, sustain: 0.9, release: 0.18 },
+          volume: -14,
+          onPlay: (dur, time, vel) => breath.triggerAttackRelease(dur, breathStart(time), vel),
+        },
+        [vibrato],
+        () => {
           breath.dispose();
           breathFilter.dispose();
         },
-      });
+      );
       breath.chain(breathFilter, voice.output);
       return voice;
     },
