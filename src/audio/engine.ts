@@ -24,7 +24,7 @@ import {
 import { automationGain } from '../model/ops/mixer';
 import { createEffect, type EffectNode } from './effects/builders';
 import { getPreset, type Voice } from './instruments/registry';
-import { Scheduler } from './scheduler';
+import { catchUp, Scheduler } from './scheduler';
 
 // Audio-Engine: liest das Projekt (nur lesend) und gleicht den Tone.js-Graphen ab.
 // Signalweg pro Spur: Instrument → Einschub → Effekte … → Fade (Automation) →
@@ -123,9 +123,20 @@ export class AudioEngine {
           volume: -14,
         }).connect(this.master);
         this.sync(this.project);
-        this.unsubscribe = this.store.subscribe((s, prev) => {
+        const unsubStore = this.store.subscribe((s, prev) => {
           if (s.project !== prev.project) this.sync(s.project);
         });
+        // Echtzeit-Kontext festhalten (der Export tauscht vorübergehend den globalen Kontext)
+        const ctx = Tone.getContext();
+        const adaptLookAhead = () => {
+          ctx.lookAhead = document.visibilityState === 'hidden' ? LOOKAHEAD_HIDDEN : LOOKAHEAD_VISIBLE;
+        };
+        document.addEventListener('visibilitychange', adaptLookAhead);
+        adaptLookAhead();
+        this.unsubscribe = () => {
+          unsubStore();
+          document.removeEventListener('visibilitychange', adaptLookAhead);
+        };
       })();
     }
     return this.startPromise;
@@ -341,12 +352,17 @@ export class AudioEngine {
   }
 
   private trigger(ev: ScheduledEvent, time: number): void {
+    const now = Tone.immediate();
     if (ev.kind === 'click') {
+      if (!catchUp(time, 0.03, now, false)) return;
       this.click?.triggerAttackRelease(ev.accent ? 1760 : 1175, 0.03, time, ev.accent ? 1 : 0.6);
       return;
     }
     const ch = this.channels.get(ev.trackId);
-    ch?.voice.play(ev.pitch, ticksToSeconds(ev.duration, this.project.bpm), time, ev.velocity);
+    if (!ch) return;
+    const sustained = this.project.tracks.find((t) => t.id === ev.trackId)?.kind !== 'drums';
+    const slot = catchUp(time, ticksToSeconds(ev.duration, this.project.bpm), now, sustained);
+    if (slot) ch.voice.play(ev.pitch, slot.duration, slot.time, ev.velocity);
   }
 
   async play(state: PlayState): Promise<void> {
@@ -582,6 +598,14 @@ export class AudioEngine {
     this.masterMeter?.dispose();
   }
 }
+
+/** Vorlauf der Planung (s): sichtbar knapp, damit Vorhören und Änderungen sofort wirken. */
+const LOOKAHEAD_VISIBLE = 0.1;
+/**
+ * Verdeckt (anderes Programm/Tab im Vordergrund) drosselt der Browser die Seite, der Planer kommt bis
+ * ≈ 0,5 s zu spät. Mit größerem Vorlauf liegen die Noten rechtzeitig im Audio-Thread.
+ */
+const LOOKAHEAD_HIDDEN = 1;
 
 function disposeChannel(ch: TrackChannel): void {
   ch.voice.dispose();

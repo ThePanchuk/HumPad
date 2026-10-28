@@ -9,6 +9,24 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Fehler: Töne verzerren/vermischen sich, wenn ein anderes Programm im Vordergrund ist (28.10.2026)
+
+Ursache: Der Scheduler plant auf dem Hauptthread nur 0,1 s voraus. Ist das Fenster verdeckt (Browser drosselt)
+oder hängt der Hauptthread, holt Tones Uhr die verpassten Fenster auf einmal nach; Web Audio spielt Startzeiten in
+der Vergangenheit sofort → mehrere Melodietöne gleichzeitig, Summe übersteuert. Gemessen: bei sichtbarem Fenster
+über 6 Minuten kein Wachstum (Stimmen, Pegel, Speicher stabil, 0 verspätete Noten); verdeckt bis 0,53 s zu spät,
+nach 1,5 s Blockade 6 Noten im selben Moment.
+Lösung:
+- `catchUp()` (scheduler.ts): Ereignisse > 30 ms zu spät werden nicht gestapelt – gehaltene Noten setzen ab jetzt mit
+  der Restdauer ein (Rest < 50 ms entfällt), Drums und Metronom entfallen.
+- Vorlauf 1 s statt 0,1 s, solange das Fenster verdeckt ist (`visibilitychange`, nur am Echtzeit-Kontext).
+- Tones Uhr setzt beim Verkleinern des Vorlaufs ihren Stand zurück und verarbeitet Ticks doppelt → der Scheduler
+  überspringt schon geplante Fenster (`lastFrom`).
+Geprüft: 164 Tests (neu: tests/audio/scheduler.test.ts), Typprüfung, Build; im Browser 1,5 s Blockade → nur eine
+gekürzte Note nachgeholt statt 6 gestapelt; verdeckt/sichtbar umgeschaltet → Vorlauf 1 s/0,1 s, keine doppelten Noten,
+Abstände gleichmäßig. Echtes Verdecken ließ sich im Test-Browser nicht erzwingen (nur simuliert).
+Bekannte Kleinigkeit: Stopp innerhalb von 1 s nach dem Zurückkehren – schon geplante Drum-/Bass-Schläge können noch kommen.
+
 ## Deployment auf thepanchuk.com/humpad/ (28.10.2026)
 
 - Web-Build mit `base: '/humpad/'` (nur `vite build`/`vite preview`; Dev-Server und Artefakt unverändert).

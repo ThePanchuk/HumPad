@@ -63,6 +63,8 @@ Läuft als Unterprojekt der Portfolio-Seite (Repo `ThePanchuk/PanchukPort`) auf 
 - `src/audio/` – Tone.js. `engine.ts` gleicht den Graphen mit dem Projekt ab (nur lesend).
   `scheduler.ts` plant alle 1/16 das nächste Fenster; `events.ts` ist die reine Ereignislogik
   (Transport läuft linear ohne Tone-Loop, Wiederholungen berechnet `events.ts`).
+  Verspätete Ereignisse (Hauptthread hing) nie stapeln: `catchUp()` holt nur Restdauern nach; Vorlauf 0,1 s,
+  bei verdecktem Fenster 1 s; der Scheduler überspringt schon geplante Fenster (Tone verarbeitet sonst doppelt).
   `instruments/registry.ts` = Kategorien + Preset-Liste, `presets.ts` = Klangdefinitionen,
   `native.ts` = schlanke polyfone Stimmen aus direkten Web-Audio-Knoten je Note (rechnen wie Tone-Synths;
   Tone-Stimmen kosten auch still Rechenzeit und ihr Anlegen blockiert den Hauptthread – nicht zurückwechseln),
