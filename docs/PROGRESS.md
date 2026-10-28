@@ -9,6 +9,16 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Deployment auf thepanchuk.com/humpad/ (28.10.2026)
+
+- Web-Build mit `base: '/humpad/'` (nur `vite build`/`vite preview`; Dev-Server und Artefakt unverändert).
+- `.github/workflows/deploy.yml` nach `PanchukPort/docs/deploy-subproject-prompt.md`: Build mit Node 22
+  (`npm install --legacy-peer-deps`), Patch Notes nach `dist/patchnotes.json`, SFTP nach `/dist/humpad/`,
+  Screenshots aus `portfolio/previews/` nach `/dist/images/previews/`.
+- Fünf Screenshots (1600 × 1000): Startansicht, Beispielprojekt in Piano-Roll, Step-Sequencer, Timeline und Pads.
+- Geprüft: Typprüfung und Build, `vite preview` unter `/humpad/` lädt alle Assets ohne Fehler.
+- Offen: erster echter Deploy (Push); Mikrofon in der Android-App des Portfolios ungetestet.
+
 ## Summen verbessert: Prüfansicht, Stimmungsausgleich, Rauschmessung, Tonart (27.10.2026)
 
 - Auswertung zweigeteilt (`pitch/convert.ts`): `measureHum` (teuer, einmal: pitchy-Frames + Grundrauschen) und

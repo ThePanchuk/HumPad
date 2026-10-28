@@ -24,6 +24,35 @@ Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absol
 `?test` aktiviert `window.__hp` (projectStore, uiStore, engine, cmd, `notes([[pitch,start,dur]])`,
 `reset()`, `clip()`). Nach HMR zeigt `__hp` auf alte Store-Instanzen → Seite neu laden.
 
+## Deployment
+
+Läuft als Unterprojekt der Portfolio-Seite (Repo `ThePanchuk/PanchukPort`) auf IONOS Shared Hosting
+(nur statische Dateien, kein Node zur Laufzeit).
+
+| | |
+|---|---|
+| Slug | `humpad` |
+| Live-URL | https://thepanchuk.com/humpad/ |
+| Vite-`base` | `/humpad/` nur für `vite build` und `vite preview` (`vite.config.ts`); Dev-Server und Artefakt bleiben bei `/` |
+| Workflow | `.github/workflows/deploy.yml`, startet bei jedem Push auf `main` – jeder Push geht live |
+| `remote_path` | `/dist/humpad/` – niemals `/dist/`, `/` oder `.` (würde die Portfolio-Seite überschreiben); `delete_remote_files: false` nie ändern |
+| Secrets | `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` (gleiche Werte wie in `ThePanchuk/PanchukPort`), GitHub → Repo → Settings → Secrets and variables → Actions |
+| Screenshots | `portfolio/previews/humpad1.png` … `humpad5.png` (PNG, 1600 × 1000, 16:10; Bild 1 = Startansicht beim ersten Öffnen und Kartenbild). Der Schritt „Replace portfolio screenshots“ lädt sie nach `/dist/images/previews/` und löscht dort `humpad<Ziffer>.png`, die es im Repo nicht mehr gibt |
+
+- Nichts außerhalb von `/humpad/` beanspruchen: kein Service Worker, kein Manifest, kein `robots.txt` oder
+  `.well-known` für die Domain. Das Portfolio ist selbst eine PWA und öffnet Unterprojekte im selben Fenster.
+- Keine absoluten Pfade im Code (`/assets/…`, `fetch('/…')`); Worklets weiter als Blob-URL laden.
+- Kein Client-Routing, deshalb keine `.htaccess`.
+- `localStorage` und IndexedDB teilt sich die Domain mit allen anderen Unterprojekten: Schlüssel bleiben mit
+  `humpad.` präfixiert, die Datenbank heißt `humpad`.
+- **Commit-Titel sind öffentlich:** Der Schritt „Export patch notes“ schreibt bei jedem Deploy die letzten
+  5 Commit-Titel nach `dist/patchnotes.json` (→ https://thepanchuk.com/humpad/patchnotes.json); die
+  Portfolio-Seite zeigt sie als Patch Notes und im Ticker, auch wenn das Repo privat ist. Erste Zeile daher
+  auf Englisch, kurz (< 80 Zeichen), für Nutzer verständlich und ohne Vertrauliches. Merges und Commits, die
+  mit `docs`, `readme`, `chore` oder `wip` beginnen oder `docs/…`, `CLAUDE` bzw. `AGENTS.md` erwähnen,
+  werden ausgefiltert – „Doku:“ dagegen nicht, reine Doku-Commits deshalb mit `docs:` beginnen.
+  `fetch-depth: 100` beim Checkout nicht entfernen.
+
 ## Architektur (drei Schichten, strikt getrennt)
 
 - `src/model/` – reines TypeScript: Typen, Zeit (Ticks), Tonleitern, Schema-Prüfung,
