@@ -2,7 +2,7 @@
 
 ## Entscheidungen (24.10.2026)
 
-- Name/Ordner: **HumPad** (`Documents\AIgames\HumPad`), Git nur lokal. Bis 24.10.2026 hieß das Projekt „Summwerk“
+- Name/Ordner: **HumPad** (`Documents\AIgames\HumPad`), Git lokal, seit 28.10.2026 auch auf GitHub (`ThePanchuk/HumPad`, privat). Bis 24.10.2026 hieß das Projekt „Summwerk“
   (alte Projektdateien `*.summwerk.json` lassen sich weiter öffnen).
 - Pads: zwei Buttons pro Pad wählen den Startmodus („Von vorn“ / „Synchron“), Klick aufs Pad
   bzw. Zahlentaste startet/stoppt in diesem Modus.

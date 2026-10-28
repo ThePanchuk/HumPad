@@ -92,4 +92,4 @@ Strecken/Stauchen verändert den Clip.
 - Neue Laufzeit-Abhängigkeiten nur nach Prüfung von Version und Lizenz (Tabelle in `docs/PLAN.md`).
 - Tastenkürzel nur in `ui/keyboard.ts`; Eingabefelder haben Vorrang (`isTypingTarget`).
 - Nach jeder Etappe: Tests, Typprüfung, Build, Browser-Check, `docs/PROGRESS.md`, lokaler Commit,
-  dann auf Feedback warten. Git nur lokal.
+  dann auf Feedback warten. Lokal committen; GitHub-Repo `ThePanchuk/HumPad` (privat, Branch `main`) – pushen nur auf Wunsch, `gh` mit leerem `GITHUB_TOKEN`.
