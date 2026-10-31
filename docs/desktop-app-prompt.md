@@ -9,7 +9,9 @@ Ich möchte meine Browser-Musik-App **HumPad** zu einer **Desktop-App** ausbauen
 1. **Audio-Plugins** laden (Instrumente und Effekte) – möglichst alle verbreiteten Plugins.
 2. Die **Leistungsgrenzen des Browsers** loswerden: Klang auf mehreren Prozessorkernen, geringe Latenz,
    keine Speicherbereinigung im Zeitablauf.
-3. Läuft auf **Windows, macOS und Linux** und wird **an andere weitergegeben** (Installer, Signierung, Updates).
+3. Läuft auf **Windows, macOS und Linux** und wird **an andere weitergegeben**: fertige Downloads für normale
+   Nutzer (Installer, Updates). Zunächst **ohne kostenpflichtige Signierung** – mit klarer Anleitung für die
+   Warnmeldungen; Signierung wird so vorbereitet, dass sie sich später ohne Umbau einschalten lässt.
 
 Weg: Die **Oberfläche bleibt** (React in Electron); die **Klang-Engine wird nativ** (C++) – aber **schrittweise**:
 erst Plugins, dann ziehen die eingebauten Instrumente, Effekte, Mixer usw. einzeln um. Nach jeder Etappe muss die
@@ -57,6 +59,8 @@ Das Web-Projekt bleibt bestehen und wird weiterentwickelt; die Desktop-App ist e
 - **Lizenzen:** Weil die App weitergegeben wird, muss jede Abhängigkeit das erlauben. Keine GPL/AGPL-Bibliothek
   (z. B. JUCE unter AGPL) ohne meine Zustimmung – das würde erzwingen, den eigenen Code offenzulegen.
   Für jedes SDK (VST3, CLAP, ASIO, Audio-Bibliothek) Lizenz und ggf. Logo-/Markenregeln kurz in `docs/LICENSES.md`.
+  Falls ich mich für **Open Source** entscheide, sind GPL-Bibliotheken (z. B. JUCE, ASIO) möglich, sofern die Lizenzen
+  zueinander passen – dann Aufwand und Nutzen mit mir neu abwägen.
 
 ## Etappen und Budget
 
@@ -85,8 +89,8 @@ lokal committen, dann **auf mein Feedback warten**.
 
 **0 – Klären, Repo, Werkzeuge, CI, Machbarkeit**
 - Zuerst mich fragen: Habe ich Zugang zu einem Mac und/oder Linux-Rechner zum Testen? Soll die App kostenlos,
-  kostenpflichtig oder Open Source sein (beeinflusst Lizenzwahl)? Welche Kosten für Zertifikate sind ok
-  (Apple Developer Program, Windows-Code-Signierung – aktuelle Preise nennen)? Welche Plugins habe ich zum Testen?
+  kostenpflichtig oder Open Source sein (beeinflusst Lizenzwahl)? Welche Plugins habe ich zum Testen?
+  (Zertifikate: zunächst keine – siehe Etappe 11.)
 - Ordner `C:\Users\stepa\Documents\AIgames\HumPadDesktop` als Klon von `ThePanchuk/HumPad` **mit Historie**;
   `origin` → neues privates Repo `ThePanchuk/HumPad-Desktop` (`gh repo create`), `upstream` → `ThePanchuk/HumPad`
   (Web-Verbesserungen später per `git merge upstream/main`).
@@ -130,15 +134,24 @@ Pad-Taktgrenzen, Offline-Export (WAV/MP3) schneller als Echtzeit inklusive Plugi
 mit Latenzabgleich im neuen Weg; Web Audio entfernen, soweit nicht mehr nötig.
 
 **9 – macOS:** CoreAudio, Plugin-Fenster (NSView/Cocoa), Mikrofon-Berechtigung, Apple Silicon + Intel (Universal),
-Plugin-Pfade; optional Audio Units nach Rückfrage. Tests auf einem echten Mac (meinem oder geliehenen) – was nur
+Plugin-Pfade; optional Audio Units nach Rückfrage. Ad-hoc signieren (nötig auf Apple Silicon). Entitlements schon
+für später vorbereiten: Hardened Runtime + `com.apple.security.cs.disable-library-validation` (sonst lädt eine
+signierte App keine fremden Plugins), Mikrofon (`com.apple.security.device.audio-input`) – prüfen, ob mehr nötig ist. Tests auf einem echten Mac (meinem oder geliehenen) – was nur
 in der CI geprüft werden konnte, klar benennen.
 
 **10 – Linux:** ALSA/PipeWire (JACK optional), Plugin-Fenster unter X11 (Wayland-Verhalten dokumentieren),
 Pakete (AppImage, ggf. .deb). Testen in einer VM oder auf echter Hardware.
 
-**11 – Verteilung:** Signierung Windows und macOS (inkl. Notarisierung), automatische Updates (z. B. electron-updater
-über GitHub Releases), Release-Workflow in der CI, Absturzberichte nur mit Einwilligung, Lizenz-/Drittanbieterhinweise
-in der App, kurze Installationsanleitung. Zertifikate und Geheimnisse richte ich selbst ein – du sagst mir, was nötig ist.
+**11 – Verteilung für normale Nutzer:** Fertige Downloads aus der CI über GitHub Releases: Windows-Installer,
+macOS-`.dmg` (Universal), Linux-AppImage. **Zunächst unsigniert** (macOS ad-hoc). Dazu eine kurze, bebilderte
+Installationsanleitung für Nicht-Techniker: Windows-SmartScreen („Weitere Informationen → Trotzdem ausführen“),
+macOS ab Version 15 („Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen“), Linux (AppImage ausführbar
+machen). Wortlaut der Meldungen vorher aktuell prüfen. Automatische Updates (z. B. electron-updater; prüfen, was
+unsigniert auf macOS funktioniert – sonst Hinweis auf neue Version in der App). Lizenz-/Drittanbieterhinweise in der
+App, Absturzberichte nur mit Einwilligung. **Signierung vorbereiten, aber ausgeschaltet lassen:** Release-Workflow
+so bauen, dass Windows-Signierung (z. B. SignPath Foundation, kostenlos für Open Source, oder ein Zertifikat) und
+Apple-Signierung + Notarisierung (Apple Developer Program, kostenpflichtig) nur über Geheimnisse in der CI
+eingeschaltet werden. Zertifikate und Geheimnisse richte ich selbst ein – du sagst mir, was nötig ist.
 
 **12 – Feinschliff:** CPU-/Latenzanzeige, Verhalten bei Plugin-Absturz, MIDI-Keyboard-Eingang, Doku.
 
