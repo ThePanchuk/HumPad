@@ -9,7 +9,7 @@ Ich möchte meine Browser-Musik-App **HumPad** zu einer **Desktop-App** ausbauen
 1. **Audio-Plugins** laden (Instrumente und Effekte) – möglichst alle verbreiteten Plugins.
 2. Die **Leistungsgrenzen des Browsers** loswerden: Klang auf mehreren Prozessorkernen, geringe Latenz,
    keine Speicherbereinigung im Zeitablauf.
-3. Läuft auf **Windows, macOS und Linux** und wird **an andere weitergegeben**: fertige Downloads für normale
+3. Läuft auf **Windows, macOS und Linux** und wird **kostenlos an andere weitergegeben**: fertige Downloads für normale
    Nutzer (Installer, Updates). Zunächst **ohne kostenpflichtige Signierung** – mit klarer Anleitung für die
    Warnmeldungen; Signierung wird so vorbereitet, dass sie sich später ohne Umbau einschalten lässt.
 
@@ -62,14 +62,45 @@ Das Web-Projekt bleibt bestehen und wird weiterentwickelt; die Desktop-App ist e
   Falls ich mich für **Open Source** entscheide, sind GPL-Bibliotheken (z. B. JUCE, ASIO) möglich, sofern die Lizenzen
   zueinander passen – dann Aufwand und Nutzen mit mir neu abwägen.
 
+## Testen: so viel wie möglich selbst, den Rest gezielt an mich
+
+**Du testest alles, was sich automatisieren oder messen lässt, selbst.** Ich übernehme nur, was du nicht kannst
+(Hören, echte Mac-/Linux-Hardware, Bedienung im Alltag). Dafür:
+
+- **Unit-Tests** für TS und C++ (Brücke, Zeitstempel, Ereignisse, Plugin-Zustand, Klangbausteine).
+- **Ende-zu-Ende-Tests der App** (z. B. Playwright mit Electron): App starten, Projekt laden, abspielen, Plugin-Spur
+  anlegen, speichern/öffnen, exportieren – ohne Fehler in Konsole und Logs.
+- **Klang messen statt hören:** Die native Engine bekommt einen Testmodus, der ihre Ausgabe mitschneidet (WAV) und
+  Zähler liefert (Pufferunterläufe, verspätete Ereignisse, CPU je Block). Daraus prüfst du automatisch: Noten-Einsätze
+  sample-genau an der erwarteten Stelle (Onset-Erkennung), keine Sprünge/Knackser, Pegel, Gleichlauf über ≥ 5 Minuten,
+  Abgleich alt/neu je Klang (Etappe 6).
+- **Plugin-Tests ohne Downloads in der CI:** Beispiel-Plugins aus dem VST3-SDK (z. B. AGain, Note Expression Synth)
+  und aus den CLAP-Beispielen selbst bauen; dazu ein eigenes **absichtlich abstürzendes Test-Plugin** für den
+  Absturzschutz.
+- **CI auf allen drei Systemen** mit Audio-Ausgabe auf ein Null-Gerät (in der CI gibt es keine Soundkarte);
+  Linux-Oberfläche unter xvfb.
+- **Plugin-Fenster:** soweit möglich per Screenshot prüfen (auf Windows lokal, in der CI nur, ob das Fenster aufgeht).
+
+**Test-Plugins wählst du selbst aus:** kostenlose, gängige Plugins mit VST3 (und möglichst CLAP) für alle drei
+Systeme, Download ohne Konto/Anmeldung. Kandidaten (Formate, Lizenz und Bezugsquelle vorher prüfen):
+Surge XT (Synth), Dexed (FM-Synth), OB-Xd (Analog-Synth), TAL-NoiseMaker (Synth), Airwindows Consolidated (Effekte),
+Dragonfly Reverb (Hall), ChowTapeModel (Bandsättigung). Mir **einmal** die Auswahl mit Quelle, Größe und Lizenz
+nennen; nach meinem OK darfst du sie von den offiziellen Seiten herunterladen und installieren.
+
+**Liste für mich:** `docs/TESTPLAN.md` führt alle Punkte, die nur ich prüfen kann, als Checkliste je Etappe – jeweils
+mit kurzen Schritten und worauf ich achten soll (z. B. „Surge XT laden, C-Dur-Akkord halten: kein Knacken, kein
+Nachhinken gegenüber der Drum-Spur“). Am Ende jeder Etappe die neuen Punkte auch im Chat nennen. Was ich abhake
+oder als Fehler melde, übernimmst du in die nächste Sitzung.
+
 ## Etappen und Budget
 
 Ich nutze **Claude Code mit dem Pro-Plan**. Budget in **Arbeitsblöcken** (ein 5-Stunden-Fenster bis zum Limit).
 Ich rechne mit etwa 5 Blöcken pro Woche; gesamt 55–90 Blöcke (≈ 3–4,5 Monate). **Läuft eine Etappe deutlich über
 ihren Rahmen, anhalten und mit mir sprechen**, statt weiterzubohren.
 
-Nach jeder Etappe: Tests + Typprüfung + Build + Prüfung in der laufenden App, `docs/PROGRESS.md` aktualisieren,
-lokal committen, dann **auf mein Feedback warten**.
+Nach jeder Etappe: alle automatischen Tests (lokal + CI auf allen drei Systemen) grün, Prüfung in der laufenden App,
+`docs/PROGRESS.md` und `docs/TESTPLAN.md` aktualisieren, lokal committen, mir die neuen Testpunkte nennen, dann
+**auf mein Feedback warten**.
 
 | # | Etappe | Blöcke | Ergebnis |
 |---|---|---|---|
@@ -88,9 +119,10 @@ lokal committen, dann **auf mein Feedback warten**.
 | 12 | Feinschliff | 3–5 | |
 
 **0 – Klären, Repo, Werkzeuge, CI, Machbarkeit**
-- Zuerst mich fragen: Habe ich Zugang zu einem Mac und/oder Linux-Rechner zum Testen? Soll die App kostenlos,
-  kostenpflichtig oder Open Source sein (beeinflusst Lizenzwahl)? Welche Plugins habe ich zum Testen?
-  (Zertifikate: zunächst keine – siehe Etappe 11.)
+- Bereits entschieden: kostenlos, alle drei Systeme, fertige Downloads, zunächst ohne Zertifikate, Test-Plugins
+  wählst du (siehe „Testen“). Noch fragen, kurz und mit Empfehlung: Habe ich Zugang zu einem Mac und/oder
+  Linux-Rechner zum Testen (sonst: welche Punkte bis dahin offen bleiben)? Soll der Code Open Source werden
+  (beeinflusst Lizenzwahl, siehe Architektur)?
 - Ordner `C:\Users\stepa\Documents\AIgames\HumPadDesktop` als Klon von `ThePanchuk/HumPad` **mit Historie**;
   `origin` → neues privates Repo `ThePanchuk/HumPad-Desktop` (`gh repo create`), `upstream` → `ThePanchuk/HumPad`
   (Web-Verbesserungen später per `git merge upstream/main`).
@@ -171,7 +203,7 @@ eingeschaltet werden. Zertifikate und Geheimnisse richte ich selbst ein – du s
 - Bestehende Tests bleiben grün; neue Logik (Brücke, Zeitstempel, Plugin-Zustand, Klangvergleich) bekommt Tests.
 - Audio-Last nur in Echtzeit messen (Vorgehen in PROGRESS.md der Web-Version, „Knackser“), nicht über Offline-Rendering.
 - Keine Plugins, SDKs oder Zertifikate herunterladen/installieren/kaufen, ohne mich zu fragen (Name, Quelle, Größe,
-  Lizenz bzw. Preis nennen).
+  Lizenz bzw. Preis nennen) – Ausnahme: die von mir einmal freigegebene Liste der Test-Plugins. Nichts kaufen.
 
 **Kontingent sparen (Pro-Plan):**
 - Eine Etappe (oder bei Etappe 6 eine Klanggruppe) pro Sitzung; danach neue Sitzung statt endlos weiter.
