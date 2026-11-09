@@ -9,6 +9,16 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Fehler: Instrument „Noise“ (8-Bit) fehlte im WAV/MP3-Export (09.11.2026)
+
+Ursache: `lfsrNoiseVoice` entsorgte jede Note in Tones `onended` von `ToneBufferSource`. Das läuft über die
+Kontext-Uhr (`context.setTimeout`), und Tones `OfflineContext.render()` lässt diese Uhr bis zum Ende durchlaufen,
+**bevor** gerendert wird → alle Rauschnoten waren schon abgekoppelt, der Export stumm (live klang es).
+Lösung: Rauschstimme aus direkten Web-Audio-Knoten (AudioBufferSource + Gain) mit nativem `onended`, wie `native.ts`.
+Merke: Im Export-Pfad nichts über Tone-Rückrufe (`onended`, `context.setTimeout`) entsorgen.
+Geprüft: Offline-Export jedes Presets (13) und Kits (5) im Browser – alle mit Pegel (Noise vorher RMS 0, jetzt 0,045);
+live Noise per Probehören (Spitze 0,19), Stopp mitten in der Note ohne Fehler; Tests, Typprüfung, Build.
+
 ## Fehler: Töne verzerren/vermischen sich, wenn ein anderes Programm im Vordergrund ist (28.10.2026)
 
 Ursache: Der Scheduler plant auf dem Hauptthread nur 0,1 s voraus. Ist das Fenster verdeckt (Browser drosselt)
