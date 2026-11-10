@@ -1,12 +1,15 @@
 import { openSnapshots } from '../app/autosave';
 import * as cmd from '../app/commands';
+import { downloadStore, openDownloads } from '../app/desktopDownload';
 import { openExport } from '../app/exportCommands';
 import { useHistory, useProject } from '../app/singletons';
+import { useStore } from 'zustand';
 import { Icon } from './common/Icon';
 
 export function TopBar() {
   const name = useProject((p) => p.name);
   const { undoLabel, redoLabel, dirty } = useHistory();
+  const hasDownloads = useStore(downloadStore, (s) => s.info !== null);
 
   return (
     <header className="topbar">
@@ -67,6 +70,11 @@ export function TopBar() {
           <Icon name="redo" />
         </button>
       </div>
+      {hasDownloads && (
+        <button className="btn ghost desktop-only get-app" onClick={openDownloads} title="Download HumPad for Windows or Mac">
+          <Icon name="monitor" /> <span className="lbl">Desktop app</span>
+        </button>
+      )}
     </header>
   );
 }

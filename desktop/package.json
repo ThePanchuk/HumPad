@@ -45,6 +45,27 @@
       "shortcutName": "HumPad",
       "artifactName": "HumPad-Setup-${version}.exe"
     },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "HumPad listens to your humming and turns it into notes."
+      }
+    },
+    "dmg": {
+      "artifactName": "HumPad-${version}-universal.dmg"
+    },
     "publish": null,
     "compression": "maximum"
   }

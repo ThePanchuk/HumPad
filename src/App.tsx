@@ -4,6 +4,8 @@ import { installAutosave, offerRestore } from './app/autosave';
 import { DialogHost } from './ui/common/dialog';
 import { ExportDialog } from './ui/export/ExportDialog';
 import { SnapshotsDialog } from './ui/export/SnapshotsDialog';
+import { DownloadDialog } from './ui/desktop/DownloadDialog';
+import { loadDownloadInfo } from './app/desktopDownload';
 import { RecordDialog } from './ui/record/RecordDialog';
 import { installKeyboard } from './ui/keyboard';
 import { PianoRoll } from './ui/pianoroll/PianoRoll';
@@ -60,6 +62,8 @@ export function App() {
   const showAutomation = useUi((s) => s.showAutomation);
 
   useEffect(() => installKeyboard(), []);
+  // Download-Angebot der Desktop-App (nur auf der Webseite, wenn download/latest.json existiert).
+  useEffect(() => void loadDownloadInfo(), []);
   // Autosave im Browser; in der Test-Harness (?test) aus, damit Tests nichts hinterlassen.
   useEffect(() => {
     if (TEST_MODE) return;
@@ -117,6 +121,7 @@ export function App() {
       <RecordDialog />
       <ExportDialog />
       <SnapshotsDialog />
+      <DownloadDialog />
       <DialogHost />
       <footer className="statusbar">
         <span className="status" role="status">

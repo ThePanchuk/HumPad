@@ -1,0 +1,152 @@
+name: Desktop installers (Windows + Mac)
+
+# Nur auf Knopfdruck (Actions → „Desktop installers“ → Run workflow): baut die Installer, testet die gepackte App
+# und lädt sie nach thepanchuk.com/humpad/download/. Die Webseite zeigt den Knopf „Desktop app“, sobald dort
+# latest.json liegt. macOS-Minuten zählen bei privaten Repos zehnfach – deshalb kein Lauf bei jedem Push.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: 'Upload to thepanchuk.com/humpad/download/'
+        type: boolean
+        default: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win nsis --x64
+            files: desktop/release/*.exe
+            app: desktop/release/win-unpacked/HumPad.exe
+          - os: macos-latest
+            target: --mac dmg --universal
+            files: desktop/release/*.dmg
+            app: desktop/release/mac-universal/HumPad.app/Contents/MacOS/HumPad
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: 🚚 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 🗃️ Cache Electron downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+          key: electron-${{ runner.os }}-${{ hashFiles('desktop/package-lock.json') }}
+
+      - name: 🏗️ Build web app for desktop
+        run: |
+          npm install --legacy-peer-deps
+          npx vite build --mode desktop
+
+      - name: 📦 Install Electron
+        working-directory: desktop
+        run: npm ci --legacy-peer-deps
+
+      - name: 💿 Build installer
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder ${{ matrix.target }} --publish never
+
+      - name: 🔏 Check macOS ad-hoc signature
+        if: runner.os == 'macOS'
+        run: |
+          codesign --verify --deep --strict --verbose=2 desktop/release/mac-universal/HumPad.app
+          codesign -dv desktop/release/mac-universal/HumPad.app 2>&1 | grep -E 'Signature|Identifier|Format'
+          lipo -archs desktop/release/mac-universal/HumPad.app/Contents/MacOS/HumPad
+
+      - name: 🧪 Self-test of the packaged app
+        env:
+          HUMPAD_SELFTEST: ${{ runner.temp }}/selftest.json
+          HUMPAD_FAKE_AUDIO: '1'
+          HUMPAD_SELFTEST_PHASE_MS: '8000'
+        run: |
+          "${{ matrix.app }}" || echo "App beendet mit Code $?"
+          node desktop/scripts/check-selftest.cjs "$HUMPAD_SELFTEST"
+
+      - name: 📤 Keep installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ runner.os }}
+          path: ${{ matrix.files }}
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  upload:
+    needs: build
+    if: inputs.upload
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 🚚 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: 📥 Collect installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: out
+          merge-multiple: true
+
+      - name: 📝 Write latest.json
+        run: |
+          python3 - <<'EOF'
+          import datetime, glob, json, os
+          version = json.load(open('desktop/package.json'))['version']
+          def entry(pattern):
+              files = glob.glob(os.path.join('out', pattern))
+              if len(files) != 1:
+                  raise SystemExit(f'expected exactly one {pattern}, got {files}')
+              return {'file': os.path.basename(files[0]), 'size': os.path.getsize(files[0])}
+          info = {'version': version, 'date': datetime.date.today().isoformat(),
+                  'windows': entry('*.exe'), 'mac': entry('*.dmg')}
+          os.makedirs('meta', exist_ok=True)
+          json.dump(info, open('meta/latest.json', 'w'), indent=2)
+          print(json.dumps(info, indent=2))
+          EOF
+          ls -la out
+
+      - name: 🚀 Upload to IONOS via SFTP
+        env:
+          FTP_HOST: ${{ secrets.FTP_SERVER }}
+          FTP_USER: ${{ secrets.FTP_USERNAME }}
+          FTP_PASS: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          # Reihenfolge: erst die neuen Installer, dann latest.json (die Webseite zeigt nur, was schon da ist),
+          # zuletzt alte Versionen im download-Ordner löschen. Nur /dist/humpad/download/ wird angefasst.
+          command -v lftp >/dev/null || sudo apt-get install -y lftp
+          lftp -c "
+            set sftp:auto-confirm yes;
+            set sftp:connect-program \"ssh -a -x -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null\";
+            set net:timeout 30;
+            set net:max-retries 3;
+            set cmd:fail-exit yes;
+            open -u \"$FTP_USER\",\"$FTP_PASS\" sftp://\"$FTP_HOST\";
+            mkdir -p -f /dist/humpad/download;
+            mirror -R --verbose out/ /dist/humpad/download/;
+            put -O /dist/humpad/download/ meta/latest.json;
+            mirror -R --delete --verbose --exclude-glob latest.json out/ /dist/humpad/download/;
+            bye
+          "

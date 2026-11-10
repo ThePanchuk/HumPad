@@ -1,11 +1,11 @@
 'use strict';
-// Erzeugt desktop/build/icon.png (512 × 512) aus dem SVG-Favicon von index.html.
+// Erzeugt desktop/build/icon.png (1024 × 1024, auch für macOS) aus dem SVG-Favicon von index.html.
 // Aufruf: node_modules/electron/dist/electron.exe scripts/make-icon.cjs
 const { app, BrowserWindow } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const SIZE = 512;
+const SIZE = 1024;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${SIZE}" height="${SIZE}">
 <rect width="32" height="32" rx="7" fill="#f5a524"/>
 <path d="M5 18c3 0 3-6 6-6s3 9 6 9 3-12 6-12 2 6 4 6" fill="none" stroke="#14161b" stroke-width="3" stroke-linecap="round"/>

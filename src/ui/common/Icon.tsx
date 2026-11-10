@@ -30,6 +30,7 @@ const PATHS = {
   automation: 'M3 17l5-6 4 3 4-7 5 5M3 20h18',
   pads: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  monitor: 'M3 5h18v11H3zM8 20h8M12 16v4',
   history: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4M12 8v4l3 2',
   layers: 'M12 4 3 9l9 5 9-5zM3 14l9 5 9-5',
   wand: 'M5 19 15 9M14 4v3M19 9h-3M17.5 5.5 16 7M9 4l.7 1.6L11 6l-1.3.4L9 8l-.7-1.6L7 6l1.3-.4z',

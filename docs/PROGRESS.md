@@ -9,6 +9,23 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Desktop-App für Mac (CI) + Downloads auf der Webseite (10.11.2026)
+
+- Mac-Version wird nur in der CI gebaut (kein Mac vorhanden): Universal-DMG (Apple Silicon + Intel), Notsignatur,
+  App-Menü (Cut/Copy/Paste/Select All, Quit), Mikrofon-Abfrage mit Begründungstext, kein App Nap solange HumPad
+  hörbar spielt (`powerSaveBlocker`, auch unter Windows: kein Ruhezustand während der Wiedergabe). Icon jetzt 1024 px.
+- Workflow `.github/workflows/desktop.yml` (nur auf Knopfdruck): Windows + Mac bauen, gepackte App mit Selbsttest
+  prüfen (Ersatz-Audioausgabe `HUMPAD_FAKE_AUDIO=1`, Ergebnis als Tabelle in der Job-Zusammenfassung), dann per SFTP
+  nach thepanchuk.com/humpad/download/ mit `latest.json` (Version, Datum, Dateien, Größen).
+- Webseite: Knopf „Desktop app“ in der Kopfleiste (nur Desktop-Breite, nur wenn `latest.json` erreichbar) öffnet einen
+  Dialog mit beiden Downloads – das eigene System zuerst – und Schritt-für-Schritt-Hinweisen zu SmartScreen bzw.
+  „Trotzdem öffnen“ auf dem Mac, plus Hinweis, dass Projekte per Datei zwischen Web und App wandern.
+- Hosting-Entscheidung: IONOS-Webspace (GitHub Releases eines privaten Repos sind nicht öffentlich).
+Geprüft: 170 Tests (neu: tests/app/desktopDownload.test.ts – Prüfung von latest.json, nur einfache Dateinamen),
+Typprüfung, Web-Build; im Browser Knopf + Dialog mit Test-`latest.json`, Links zeigen auf `download/…`, ohne Datei kein
+Knopf, keine Konsolenfehler; Windows-Installer neu gebaut, gepackte App besteht den Selbsttest (auch mit Ersatz-Audio).
+Mac: nur CI – Hören, Mikrofon, Gatekeeper-Ablauf und Bedienung stehen in docs/TESTPLAN.md.
+
 ## Desktop-App für Windows (Electron, Installer) (10.11.2026)
 
 Ziel (Entscheidung 10.11.): HumPad soll nicht mehr von der Browserleistung eingeschränkt werden – vorerst nur eine

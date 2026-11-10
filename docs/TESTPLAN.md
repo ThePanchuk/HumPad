@@ -26,3 +26,17 @@ Installer: `desktop/release/HumPad-Setup-0.1.0.exe`
 - [ ] **Ungespeichert, Abbrechen:** wie oben, aber „Cancel“ → App bleibt offen, nichts geht verloren.
 - [ ] **Nur einmal:** HumPad ein zweites Mal über die Verknüpfung starten → das vorhandene Fenster kommt nach vorn.
 - [ ] **Deinstallieren:** Windows-Einstellungen → Apps → HumPad → Deinstallieren funktioniert.
+
+## Downloads auf der Webseite + Mac (10.11.2026)
+
+- [ ] **Webseite:** thepanchuk.com/humpad/ am PC öffnen → oben rechts „Desktop app“. Dialog zeigt Windows zuerst,
+      Version und Datum stimmen, beide Downloads starten. Auf dem Handy ist der Knopf ausgeblendet.
+- [ ] **Windows aus dem Netz:** den Installer von der Webseite (nicht aus dem Ordner) installieren – SmartScreen-Ablauf
+      wie im Dialog beschrieben.
+- [ ] **Mac (sobald du einen hast):** DMG öffnen, HumPad nach „Programme“ ziehen, starten → Meldung, dann
+      Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“. Stimmt der Wortlaut im Dialog noch?
+- [ ] **Mac – Hören:** Projekt mit Drums + Melodie in Schleife, App in den Hintergrund (anderes Programm vorn), ein
+      paar Minuten: kein Verzerren, Drums im Takt.
+- [ ] **Mac – Summen:** erste Aufnahme fragt nach dem Mikrofon („HumPad listens to your humming …“), danach klappt es.
+- [ ] **Mac – Tasten:** Cmd+Z/Cmd+Shift+Z (Undo/Redo in HumPad), Cmd+C/V im Projektnamen, Cmd+Q beendet.
+- [ ] **Mac – Speichern/Öffnen/Export** über die Finder-Dialoge.

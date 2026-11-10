@@ -43,6 +43,7 @@ Läuft als Unterprojekt der Portfolio-Seite (Repo `ThePanchuk/PanchukPort`) auf 
   `.well-known` für die Domain. Das Portfolio ist selbst eine PWA und öffnet Unterprojekte im selben Fenster.
 - Keine absoluten Pfade im Code (`/assets/…`, `fetch('/…')`); Worklets weiter als Blob-URL laden.
 - Kein Client-Routing, deshalb keine `.htaccess`.
+- `/dist/humpad/download/` gehört dem Desktop-Workflow (Installer + `latest.json`); der Deploy löscht dort nichts.
 - `localStorage` und IndexedDB teilt sich die Domain mit allen anderen Unterprojekten: Schlüssel bleiben mit
   `humpad.` präfixiert, die Datenbank heißt `humpad`.
 - **Commit-Titel sind öffentlich:** Der Schritt „Export patch notes“ schreibt bei jedem Deploy die letzten
@@ -103,7 +104,7 @@ Läuft als Unterprojekt der Portfolio-Seite (Repo `ThePanchuk/PanchukPort`) auf 
   Geometrie + Zeichnen, `PianoRoll.tsx` die Eingabe). `keyboard.ts` = zentrale Kürzel.
 - `src/persistence/` – JSON-Datei (File System Access API, Fallback Download).
 
-## Desktop-App (Windows, Electron)
+## Desktop-App (Windows + Mac, Electron)
 
 `desktop/` = Electron-Hülle um die unveränderte Web-App (eigene `package.json`, nicht im Deploy). Zweck: keine
 Browser-Drosselung, erhöhte Prozess-Priorität (Details und Messwerte: docs/PROGRESS.md „Desktop-App für Windows“).
@@ -123,6 +124,17 @@ CSC_IDENTITY_AUTO_DISCOVERY=false node node_modules/electron-builder/cli.js --wi
 - `beforeunload` (ungespeichert) → `will-prevent-unload` zeigt eigene Rückfrage; sonst schließt das Fenster nie.
 - Weil das Fenster nie „hidden“ wird, bleibt der Scheduler-Vorlauf immer 0,1 s.
 - Version für den Installer: `desktop/package.json` → `version`.
+- macOS: App-Menü nur mit Cut/Copy/Paste/Select All (Undo macht `ui/keyboard.ts`), Mikrofon über
+  `systemPreferences.askForMediaAccess` + `NSMicrophoneUsageDescription`, `powerSaveBlocker` solange hörbar
+  (kein App Nap), Notsignatur (`identity: "-"`), Universal-DMG. Priorität lässt sich dort nicht anheben.
+  Bauen nur in der CI (kein Mac vorhanden).
+- **Downloads auf der Webseite:** `.github/workflows/desktop.yml` (nur Knopfdruck: Actions → „Desktop installers“
+  bzw. `GITHUB_TOKEN= gh workflow run desktop.yml --ref main`) baut Windows + Mac, testet die gepackte App
+  (`HUMPAD_FAKE_AUDIO=1`, `scripts/check-selftest.cjs`) und lädt per SFTP nach `/dist/humpad/download/`
+  (Installer, dann `latest.json`, dann alte Versionen löschen). Die Web-App (`app/desktopDownload.ts`,
+  `ui/desktop/DownloadDialog.tsx`) zeigt „Desktop app“ nur, wenn `download/latest.json` existiert – nie in der
+  Desktop-App oder im Artefakt. Neue Version = `version` in desktop/package.json erhöhen, pushen, Workflow starten.
+  Kosten: macOS-Minuten zählen zehnfach (ein Lauf ≈ 10 min Mac ≈ 100 Freiminuten).
 
 ## Datenmodell (Kurzfassung, Details in `src/model/types.ts`)
 

@@ -7,7 +7,9 @@
 //   HUMPAD_SELFTEST=<datei.json>  Selbsttest: Wiedergabe sichtbar/minimiert/versteckt messen, Ergebnis schreiben, beenden.
 //   HUMPAD_THROTTLE=1             Vergleich: Chromium-Drosselung wie im Browser eingeschaltet lassen,
 //                                 keine erhöhte Priorität.
-const { app, BrowserWindow, Menu, dialog, net, protocol, shell } = require('electron');
+//   HUMPAD_FAKE_AUDIO=1           Kein Audiogerät nötig (CI): Chromium gibt in eine stumme Ersatz-Ausgabe aus,
+//                                 die im Echtzeit-Takt läuft.
+const { app, BrowserWindow, Menu, dialog, net, powerSaveBlocker, protocol, shell, systemPreferences } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -18,6 +20,7 @@ const APP_DIR = path.join(__dirname, 'app');
 const ORIGIN = 'app://humpad';
 const SELFTEST = process.env.HUMPAD_SELFTEST || '';
 const THROTTLE = process.env.HUMPAD_THROTTLE === '1';
+const IS_MAC = process.platform === 'darwin';
 
 if (!THROTTLE) {
   // Chromium drosselt sonst Zeitgeber verdeckter Fenster (bis 1 s) und senkt die Priorität des Renderers.
@@ -27,6 +30,7 @@ if (!THROTTLE) {
 }
 // Der Audio-Kontext darf ohne vorherigen Klick starten (eigene App, keine fremden Seiten).
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+if (process.env.HUMPAD_FAKE_AUDIO === '1') app.commandLine.appendSwitch('disable-audio-output');
 
 // Eigenes Protokoll statt file://: feste Herkunft für IndexedDB/localStorage (Autosave), sicherer Kontext
 // für AudioWorklet, Mikrofon und File System Access.
@@ -54,7 +58,8 @@ function serveApp() {
 // verdrängt wird (Scheduler zu spät → Noten verschoben), laufen Renderer (Scheduler) und Audio-Dienst mit
 // erhöhter Priorität. „Höher als normal“ statt „Hoch“, damit das System bedienbar bleibt.
 function raisePriority() {
-  if (THROTTLE) return [];
+  // macOS/Linux: höhere Priorität nur mit Administratorrechten – dort sorgt Chromium selbst für den Audio-Thread.
+  if (THROTTLE || process.platform !== 'win32') return [];
   const raised = [];
   for (const m of app.getAppMetrics()) {
     const audio = m.type === 'Utility' && /audio/i.test(m.serviceName || m.name || '');
@@ -91,7 +96,16 @@ function createWindow() {
 
   // Nur Mikrofon (Summen), Dateizugriff (Speichern/Öffnen) und Zwischenablage erlauben.
   const allowed = new Set(['media', 'fileSystem', 'clipboard-sanitized-write', 'clipboard-read']);
-  wc.session.setPermissionRequestHandler((_wc, permission, cb) => cb(allowed.has(permission)));
+  wc.session.setPermissionRequestHandler((_wc, permission, cb, details) => {
+    if (!allowed.has(permission)) return cb(false);
+    // macOS fragt den Mikrofonzugriff einmal systemweit ab (Text: NSMicrophoneUsageDescription in package.json).
+    const wantsMic = permission === 'media' && (details.mediaTypes || []).includes('audio');
+    if (IS_MAC && wantsMic) {
+      void systemPreferences.askForMediaAccess('microphone').then(cb, () => cb(false));
+      return;
+    }
+    cb(true);
+  });
   wc.session.setPermissionCheckHandler((_wc, permission) => allowed.has(permission));
 
   // Links nach außen im Standardbrowser öffnen, die App selbst nie wegnavigieren.
@@ -127,7 +141,16 @@ function createWindow() {
   // Der Audio-Dienst startet erst mit dem ersten Audio-Kontext – deshalb auch später noch einmal anheben.
   wc.on('did-finish-load', () => raisePriority());
   wc.on('media-started-playing', () => raisePriority());
-  wc.on('audio-state-changed', () => raisePriority());
+  // Solange HumPad hörbar spielt: kein App Nap (macOS) und kein Ruhezustand des Systems.
+  let blocker = null;
+  wc.on('audio-state-changed', (e) => {
+    raisePriority();
+    if (e.audible && blocker === null) blocker = powerSaveBlocker.start('prevent-app-suspension');
+    else if (!e.audible && blocker !== null) {
+      powerSaveBlocker.stop(blocker);
+      blocker = null;
+    }
+  });
   win.on('closed', () => (win = null));
   void win.loadURL(`${ORIGIN}/index.html${SELFTEST ? '?test' : ''}`);
   return win;
@@ -198,7 +221,10 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   if (!primary) return;
-  Menu.setApplicationMenu(null);
+  // Windows: kein Menü. macOS braucht ein App-Menü, sonst fehlen Cmd+C/V/A/Q. Undo/Redo bewusst nicht im Menü –
+  // die übernimmt HumPads eigene Tastatursteuerung (ui/keyboard.ts).
+  const edit = { label: 'Edit', submenu: [{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] };
+  Menu.setApplicationMenu(IS_MAC ? Menu.buildFromTemplate([{ role: 'appMenu' }, edit, { role: 'windowMenu' }]) : null);
   serveApp();
   const w = createWindow();
   if (SELFTEST) void selfTest(w);
