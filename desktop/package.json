@@ -1,0 +1,51 @@
+{
+  "name": "humpad-desktop",
+  "productName": "HumPad",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HumPad desktop app",
+  "author": "ThePanchuk",
+  "license": "UNLICENSED",
+  "main": "main.cjs",
+  "devDependencies": {
+    "electron": "45.2.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.thepanchuk.humpad",
+    "productName": "HumPad",
+    "copyright": "ThePanchuk",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "app/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HumPad",
+      "artifactName": "HumPad-Setup-${version}.exe"
+    },
+    "publish": null,
+    "compression": "maximum"
+  }
+}

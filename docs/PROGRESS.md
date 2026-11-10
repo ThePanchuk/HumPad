@@ -9,6 +9,42 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Desktop-App für Windows (Electron, Installer) (10.11.2026)
+
+Ziel (Entscheidung 10.11.): HumPad soll nicht mehr von der Browserleistung eingeschränkt werden – vorerst nur eine
+installierbare Windows-Datei. Der große Plan (native C++-Engine, VST3/CLAP, drei Systeme, `docs/desktop-app-prompt.md`)
+ist **verworfen**. Falls später Open Source: GPL-3.0 (Antwort 10.11.).
+Umsetzung: die unveränderte Web-App in Electron (`desktop/`, eigene `package.json`, Build `vite build --mode desktop`
+→ `desktop/app`), Installer per electron-builder (NSIS, unsigniert) → `desktop/release/HumPad-Setup-0.1.0.exe` (≈ 120 MB).
+- Chromium-Drosselung aus (`backgroundThrottling: false`, `disable-background-timer-throttling`,
+  `disable-renderer-backgrounding`, `disable-backgrounding-occluded-windows`) – die Seite bleibt auch minimiert/versteckt
+  „sichtbar“, der 1-s-Vorlauf für verdeckte Fenster greift deshalb nie.
+- Renderer (Scheduler) und Chromium-Audio-Dienst laufen mit Priorität „Höher als normal“ (`raisePriority()`),
+  damit andere Programme im Vordergrund HumPad nicht verdrängen.
+- Eigenes Protokoll `app://humpad/` (feste Herkunft für Autosave/IndexedDB, sicherer Kontext für Worklets, Mikrofon,
+  File System Access); nur Mikrofon, Dateizugriff und Zwischenablage erlaubt; externe Links im Standardbrowser.
+- Ungespeicherte Änderungen: `beforeunload` würde in Electron das Schließen still verhindern → eigene Rückfrage
+  („Close without saving / Cancel“).
+- Kein Menü; Ctrl+Shift+I öffnet die Entwicklerwerkzeuge. Icon aus dem Favicon (`desktop/scripts/make-icon.cjs`).
+- Selbsttest `HUMPAD_SELFTEST=<datei.json>` (desktop/main.cjs): Melodie in Schleife, je 15 s sichtbar / minimiert /
+  wiederhergestellt / versteckt / versteckt + alle Kerne durch andere Prozesse voll ausgelastet; misst je 1/16 den
+  Vorlauf des Schedulers (`__hp.probeTiming()`), schreibt JSON + Screenshot. `HUMPAD_THROTTLE=1` = Vergleich wie im Browser.
+
+Gemessen (i5-7600K, 4 Kerne; „zu spät“ = Fenster > 30 ms nach seiner Startzeit geplant, dann greift `catchUp`):
+
+| Phase | Desktop: zu spät / kleinster Vorlauf / größte Lücke | wie Browser (gedrosselt, normale Priorität) |
+|---|---|---|
+| sichtbar | 0 / 20 ms / 190 ms | 0 / 3 ms / 209 ms |
+| minimiert | 0 / 25 ms / 190 ms | 2 / −115 ms / 1228 ms |
+| versteckt | 0 / 40 ms / 167 ms | 0 / 117 ms / 548 ms (Vorlauf 1 s) |
+| versteckt + volle CPU-Last | **0 / 42 ms / 160 ms** | **94 / −7,9 s / 9 s** |
+
+Die gepackte `HumPad.exe` (win-unpacked) besteht denselben Test (alle Phasen 0 zu spät, keine Konsolenfehler).
+Geprüft: 164 Tests, Typprüfung, Web-Build (Basis weiter `/humpad/`), Desktop-Build, Installer gebaut, Screenshot.
+Grenzen: Web Audio rechnet weiter auf einem Audio-Thread (die Last lag zuletzt bei ≈ 6 %), keine Plugins;
+Pufferunterläufe des Audio-Threads selbst misst der Test nicht (nur der Scheduler) → Hörtest in `docs/TESTPLAN.md`.
+Nicht automatisch geprüft: Installieren/Deinstallieren, Mikrofon, Datei-Dialoge (native Fenster) → `docs/TESTPLAN.md`.
+
 ## Fehler: Instrument „Noise“ (8-Bit) fehlte im WAV/MP3-Export (09.11.2026)
 
 Ursache: `lfsrNoiseVoice` entsorgte jede Note in Tones `onended` von `ToneBufferSource`. Das läuft über die

@@ -3,3 +3,6 @@ dist/
 *.log
 dist-artifact/
 artifact/
+desktop/node_modules/
+desktop/app/
+desktop/release/

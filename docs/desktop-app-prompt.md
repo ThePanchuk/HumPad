@@ -1,3 +1,6 @@
+> **Verworfen am 10.11.2026.** Stattdessen: Electron-Hülle um die Web-App, nur Windows (`desktop/`, siehe
+> docs/PROGRESS.md „Desktop-App für Windows“). Datei bleibt nur zum Nachlesen.
+
 # Prompt: HumPad Desktop – native Klang-Engine, Plugins, Windows/macOS/Linux
 
 > Für eine neue Claude-Code-Sitzung. Arbeitsordner: `C:\Users\stepa\Documents\AIgames` (der Projektordner

@@ -103,6 +103,27 @@ Läuft als Unterprojekt der Portfolio-Seite (Repo `ThePanchuk/PanchukPort`) auf 
   Geometrie + Zeichnen, `PianoRoll.tsx` die Eingabe). `keyboard.ts` = zentrale Kürzel.
 - `src/persistence/` – JSON-Datei (File System Access API, Fallback Download).
 
+## Desktop-App (Windows, Electron)
+
+`desktop/` = Electron-Hülle um die unveränderte Web-App (eigene `package.json`, nicht im Deploy). Zweck: keine
+Browser-Drosselung, erhöhte Prozess-Priorität (Details und Messwerte: docs/PROGRESS.md „Desktop-App für Windows“).
+Handprüfungen: `docs/TESTPLAN.md`.
+
+```bash
+node node_modules/vite/bin/vite.js build --mode desktop      # Web-App → desktop/app (base ./)
+cd desktop && npm install --legacy-peer-deps                  # einmalig; fehlt danach node_modules/electron/dist/electron.exe:
+node node_modules/electron/install.js                         #   Electron-Binary nachladen
+node_modules/electron/dist/electron.exe .                     # starten (in desktop/)
+HUMPAD_SELFTEST=out.json node_modules/electron/dist/electron.exe .   # Selbsttest → out.json + out.png (HUMPAD_THROTTLE=1 = wie Browser)
+CSC_IDENTITY_AUTO_DISCOVERY=false node node_modules/electron-builder/cli.js --win nsis --x64 --publish never
+                                                              # → desktop/release/HumPad-Setup-<version>.exe (unsigniert)
+```
+
+- Seite lädt über `app://humpad/index.html` (`protocol.handle` in `main.cjs`); `?test` nur im Selbsttest.
+- `beforeunload` (ungespeichert) → `will-prevent-unload` zeigt eigene Rückfrage; sonst schließt das Fenster nie.
+- Weil das Fenster nie „hidden“ wird, bleibt der Scheduler-Vorlauf immer 0,1 s.
+- Version für den Installer: `desktop/package.json` → `version`.
+
 ## Datenmodell (Kurzfassung, Details in `src/model/types.ts`)
 
 Projekt { bpm, timeSig, key, tracks[], clips{}, arrangement[], pads[], loop, master }.
