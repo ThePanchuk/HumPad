@@ -9,6 +9,22 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Mehr Beat-Vorlagen, nach Stil gruppiert (10.11.2026)
+
+- 12 neue Vorlagen in `model/drumPatterns.ts`, jetzt 19 insgesamt:
+  - Electronic: House, Techno, Disco, Electro, Drum & Bass (~170 BPM), Half-time (Dubstep).
+  - Hip-hop & urban: Lo-fi Hip-Hop.
+  - Band: Rock (Ride + Crash), Funk, Ballad.
+  - Fills: Tom fill (1 bar), Snare build-up (1 bar). Sie werden am besten in einen eigenen 1-Takt-Clip eingefügt.
+- Toms, Ride und Crash kommen jetzt auch in Vorlagen vor.
+- Jede Vorlage hat ein Feld `group`; das Menü „Insert beat…“ zeigt die Vorlagen in Gruppen (`<optgroup>`).
+- Geprüft:
+  - 171 Tests grün, inklusive neuer Prüfung auf eindeutige IDs und Gruppen; Typprüfung fehlerfrei.
+  - Im Browser alle 19 Vorlagen eingefügt.
+  - Offline-Rendering von Tom fill, Rock (Ride), Techno, Lo-fi und Snare build-up ist hörbar (Spitze 0,4–0,6).
+  - Toms, Ride, Crash und Perc einzeln gerendert: alle klingen (808-Kit).
+- Nicht automatisch prüfbar: ob die Grooves musikalisch gut klingen. Bitte selbst anhören.
+
 ## Desktop-App für Mac (CI) + Downloads auf der Webseite (10.11.2026)
 
 - Mac-Version wird nur in der CI gebaut (kein Mac vorhanden): Universal-DMG (Apple Silicon + Intel), Notsignatur,

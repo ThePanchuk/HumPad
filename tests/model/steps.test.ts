@@ -67,6 +67,16 @@ describe('Beat-Vorlagen', () => {
       }
     }
   });
+  it('haben eindeutige IDs, eine Gruppe und mindestens eine Stimme', () => {
+    const ids = DRUM_PATTERNS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of DRUM_PATTERNS) {
+      expect(p.group).toBeTruthy();
+      expect(Object.keys(p.rows).length).toBeGreaterThan(0);
+      expect(p.swing).toBeGreaterThanOrEqual(0);
+      expect(p.swing).toBeLessThanOrEqual(1);
+    }
+  });
   it('füllt jeden Takt des Clips', () => {
     const pattern = DRUM_PATTERNS.find((p) => p.id === 'four-floor')!;
     const notes = patternNotes(pattern, 2 * ticksPerBar([4, 4]), [4, 4]);

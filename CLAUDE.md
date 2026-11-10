@@ -100,7 +100,7 @@ Läuft als Unterprojekt der Portfolio-Seite (Repo `ThePanchuk/PanchukPort`) auf 
 - `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
   (alle Aktionen für UI, Tastatur, Test-Harness).
 - `src/ui/` – React-Komponenten; Step-Sequencer (`stepseq/`) ist DOM-basiert, Schritte = Sicht auf die
-  Noten eines Drum-Clips (`model/ops/steps.ts`, Vorlagen in `model/drumPatterns.ts`). Piano-Roll zeichnet per Canvas (`pianoroll/view.ts` ist reine
+  Noten eines Drum-Clips (`model/ops/steps.ts`, Vorlagen mit Menü-Gruppe in `model/drumPatterns.ts`). Piano-Roll zeichnet per Canvas (`pianoroll/view.ts` ist reine
   Geometrie + Zeichnen, `PianoRoll.tsx` die Eingabe). `keyboard.ts` = zentrale Kürzel.
 - `src/persistence/` – JSON-Datei (File System Access API, Fallback Download).
 

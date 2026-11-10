@@ -1,6 +1,6 @@
 import * as cmd from '../../app/commands';
 import { useProject, useUi } from '../../app/singletons';
-import { DRUM_PATTERNS } from '../../model/drumPatterns';
+import { DRUM_PATTERNS, PATTERN_GROUPS } from '../../model/drumPatterns';
 import { ticksPerBar } from '../../model/time';
 import { Icon } from '../common/Icon';
 import { NumberField } from '../common/NumberField';
@@ -36,10 +36,14 @@ export function StepToolbar() {
           title="Replaces the beat with a pattern (Ctrl+Z undoes it)"
         >
           <option value="">Insert beat…</option>
-          {DRUM_PATTERNS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
+          {PATTERN_GROUPS.map((group) => (
+            <optgroup key={group} label={group}>
+              {DRUM_PATTERNS.filter((p) => p.group === group).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </div>
