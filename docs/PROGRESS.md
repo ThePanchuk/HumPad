@@ -24,6 +24,7 @@
   - Offline-Rendering von Tom fill, Rock (Ride), Techno, Lo-fi und Snare build-up ist hörbar (Spitze 0,4–0,6).
   - Toms, Ride, Crash und Perc einzeln gerendert: alle klingen (808-Kit).
 - Nicht automatisch prüfbar: ob die Grooves musikalisch gut klingen. Bitte selbst anhören.
+- Desktop-App auf 0.2.0 erhöht, damit die Installer die neuen Beats enthalten; Lauf von `desktop.yml` gestartet.
 
 ## Desktop-App für Mac (CI) + Downloads auf der Webseite (10.11.2026)
 
