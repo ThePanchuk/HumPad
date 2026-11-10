@@ -25,6 +25,11 @@ Geprüft: 170 Tests (neu: tests/app/desktopDownload.test.ts – Prüfung von lat
 Typprüfung, Web-Build; im Browser Knopf + Dialog mit Test-`latest.json`, Links zeigen auf `download/…`, ohne Datei kein
 Knopf, keine Konsolenfehler; Windows-Installer neu gebaut, gepackte App besteht den Selbsttest (auch mit Ersatz-Audio).
 Mac: nur CI – Hören, Mikrofon, Gatekeeper-Ablauf und Bedienung stehen in docs/TESTPLAN.md.
+Erster Lauf (Run 42827661599): beide Builds + Upload grün. Windows-Runner: Selbsttest alle Phasen 0 zu spät,
+Vorlauf ≥ 40 ms. Mac-Runner (VM, ohne Prioritätsanhebung): 0 zu spät, Vorlauf aber bis −28 ms (knapp unter der
+Toleranz von 30 ms) – auf echter Hardware prüfen. DMG: Universal (x86_64 + arm64), Signatur adhoc. Live:
+download/latest.json, HumPad-Setup-0.1.0.exe (115 MB) und HumPad-0.1.0-universal.dmg (194 MB) abrufbar, Knopf und
+Dialog auf thepanchuk.com/humpad/ ohne Konsolenfehler.
 
 ## Desktop-App für Windows (Electron, Installer) (10.11.2026)
 
