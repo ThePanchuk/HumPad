@@ -38,6 +38,22 @@ Desktop app (Electron): see the section “Desktop app” in [`CLAUDE.md`](CLAUD
 React 19, TypeScript, Vite, Tone.js, Zustand + Immer, pitchy (pitch detection), LAME (MP3, loaded on demand).
 Project notes and history are in `docs/` (German).
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/) – the Windows installer is being set up for signing.
+
+- Only installers built by the GitHub Actions workflow `.github/workflows/desktop.yml` from this repository's source
+  code are signed. Nothing built elsewhere and no third-party program is signed.
+- **Committers and reviewers:** [ThePanchuk](https://github.com/ThePanchuk)
+- **Approvers:** [ThePanchuk](https://github.com/ThePanchuk) – every release is approved by hand before it is signed.
+
+### Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the
+user or the person installing or operating it. HumPad has no accounts, no telemetry and no online services; projects
+and settings stay on your computer.
+
 ## Licence
 
 [GPL-3.0](LICENSE). The bundled MP3 encoder (`@breezystack/lamejs`) is LGPL-3.0.

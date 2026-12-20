@@ -74,3 +74,23 @@ Neue Version = `version` in `desktop/package.json` erhöhen, pushen, Workflow st
 kosten die macOS-Minuten nichts mehr.
 
 Bauen für den Mac nur in der CI (kein Mac vorhanden).
+
+## Windows-Signatur (SignPath Foundation) – vorbereitet, noch aus
+
+Stand 2026-12-20: Bewerbung bei https://signpath.org/apply steht aus (Online-Formular, SignPath prüft von Hand,
+Dauer unbekannt). Voraussetzungen erfüllt bzw. erledigt: GPL-3.0, öffentliches Repo, Build in GitHub Actions,
+Abschnitt „Code signing policy“ + „Privacy“ in `README.md`, Link „Code signing policy“ im Download-Fenster der
+Portfolio-Seite. Pflicht laut SignPath: Zwei-Faktor-Anmeldung bei GitHub **und** SignPath für alle Beteiligten.
+
+Einschalten nach der Zusage:
+1. In SignPath: Projekt anlegen (Slug = `humpad`), vordefiniertes Trusted Build System „GitHub.com“ mit dem Projekt
+   verknüpfen, Artifact Configuration aus einer Beispieldatei erzeugen (hochgeladenes GitHub-Artefakt = ZIP mit
+   genau einer `.exe` darin), Signing Policy (Standard-Slug `release-signing`), API-Token eines Nutzers mit
+   Submitter-Recht erzeugen.
+2. In GitHub (Repo → Settings → Secrets and variables → Actions): Secret `SIGNPATH_API_TOKEN`, Variable
+   `SIGNPATH_ORGANIZATION_ID`; nur falls abweichend: Variablen `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`.
+3. `desktop.yml` starten. Der Windows-Lauf wartet bis zu 1 h, bis die Signatur in SignPath von Hand freigegeben ist,
+   und ersetzt dann den Installer durch den signierten (`Get-AuthenticodeSignature` im Log).
+
+Signiert wird nur der Installer, nicht die App-Datei darin. SmartScreen warnt anfangs trotzdem, bis der Herausgeber
+„SignPath Foundation“ genug Downloads gesammelt hat – die Meldung nennt dann aber einen Herausgeber.

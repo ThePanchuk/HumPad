@@ -85,6 +85,39 @@ jobs:
           "${{ matrix.app }}" || echo "App beendet mit Code $?"
           node desktop/scripts/check-selftest.cjs "$HUMPAD_SELFTEST"
 
+      # Windows-Signatur über SignPath Foundation (kostenlos für Open Source). Ausgeschaltet, bis die Repo-Variable
+      # SIGNPATH_ORGANIZATION_ID gesetzt ist (Settings → Secrets and variables → Actions → Variables), dazu das Secret
+      # SIGNPATH_API_TOKEN. Jede Signatur muss in SignPath von Hand freigegeben werden – der Lauf wartet bis zu 1 h.
+      - name: 📤 Hand unsigned installer to SignPath
+        id: unsigned
+        if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: desktop/release/*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: 🔏 Sign installer (SignPath)
+        if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'humpad' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: desktop/release/signed
+
+      - name: ✅ Use signed installer
+        if: runner.os == 'Windows' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        run: |
+          ls -la desktop/release/signed
+          for f in desktop/release/signed/*.exe; do cp -f "$f" desktop/release/; done
+          powershell -NoProfile -Command "Get-AuthenticodeSignature desktop/release/*.exe | Format-List Status,StatusMessage,SignerCertificate"
+
       - name: 📤 Keep installer
         uses: actions/upload-artifact@v4
         with:
