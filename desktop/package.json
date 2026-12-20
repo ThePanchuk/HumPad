@@ -5,7 +5,7 @@
   "private": true,
   "description": "HumPad desktop app",
   "author": "ThePanchuk",
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-only",
   "main": "main.cjs",
   "devDependencies": {
     "electron": "45.2.3",

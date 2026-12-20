@@ -1,159 +1,127 @@
-# HumPad – Browser-Musik-App (Eigengebrauch)
+# HumPad – guide for Claude
 
-Melodien einsummen → Noten → Piano-Roll → Spuren mit synthetischen Instrumenten/Drums →
-Effekte → Loopstation → Export. Zielbrowser Chrome/Edge (Desktop). Plan: `docs/PLAN.md`,
-Stand und offene Punkte: `docs/PROGRESS.md`.
+HumPad is a music app that runs in the browser: hum a melody → notes → piano roll → tracks with synthetic
+instruments and drums → effects → loop station → export (WAV, MP3, MIDI). Target browsers are Chrome and Edge
+on the desktop. There is also an optional desktop app (Electron, Windows + Mac) in `desktop/`.
 
-## Befehle
+This file is written for **anyone** who downloaded or cloned the repository and works on it with Claude
+(Claude Code, the Claude desktop app, or similar). Read it fully before changing code.
 
-Node ≥ 20.19 nötig (Vite 8). Das System-Node unter `C:\Program Files\nodejs` ist 18.15 –
-`npm run …` greift darauf zurück und scheitert. Deshalb direkt mit dem fnm-Node aufrufen:
+> **Maintainer only:** if `git remote -v` shows `ThePanchuk/HumPad` *and* you are working for its owner, also read
+> `docs/MAINTAINER.md` first (deployment to thepanchuk.com, push rules, local quirks). Everyone else: ignore the
+> deploy workflows – a fork has no secrets, and nothing here needs a server.
 
-```bash
-node node_modules/vitest/vitest.mjs run          # Unit-Tests
-node node_modules/typescript/bin/tsc --noEmit    # Typprüfung
-node node_modules/vite/bin/vite.js build         # Build
-```
+Further reading (written in German): `docs/PLAN.md` (architecture plan, dependency licences),
+`docs/PROGRESS.md` (history, measurements, decisions), `docs/TESTPLAN.md` (manual checks for the desktop app).
 
-Handy-Artefakt: `vite build --mode artifact` (ein Bundle, Beispielprojekt) + `node scripts/build-artifact.mjs`
-→ `artifact/humpad.html`, veröffentlicht unter https://claude.ai/artifact/53vv7k8VNFWZhvrQceXzaE.
-Im Artefakt sind `confirm/alert`, Datei-Dialoge und Download-Links gesperrt → `ui/common/dialog.tsx`,
-Speichern über `window.claude.use('downloads')`.
+## First steps when a user hands you this repository
 
-Dev-Server: `humpad-dev` in `.claude/launch.json` (Port 3050, fnm-Node mit absolutem Pfad).
-`?test` aktiviert `window.__hp` (projectStore, uiStore, engine, cmd, `notes([[pitch,start,dur]])`,
-`reset()`, `clip()`). Nach HMR zeigt `__hp` auf alte Store-Instanzen → Seite neu laden.
+1. Check Node: `node --version` must be **≥ 20.19** (Vite 8). `.node-version` names the version used here.
+2. Install: `npm install --legacy-peer-deps` (the flag avoids an npm peer-dependency bug).
+3. Verify: `npm test` (Vitest) and `npm run build` (type check + Vite build) should both pass.
+4. Run: `npm run dev` → http://localhost:3050. Open it in Chrome or Edge. In Claude Code you can add a
+   `.claude/launch.json` entry (`npm`, `["run", "dev"]`, port 3050) to preview it in the built-in browser.
+5. Ask the user what they want to do – learn the app, change sounds, add features, build the desktop app …
 
-## Deployment
+No accounts, API keys or cloud services are needed. Everything runs locally.
 
-Läuft als Unterprojekt der Portfolio-Seite (Repo `ThePanchuk/PanchukPort`) auf IONOS Shared Hosting
-(nur statische Dateien, kein Node zur Laufzeit).
-
-| | |
-|---|---|
-| Slug | `humpad` |
-| Live-URL | https://thepanchuk.com/humpad/ |
-| Vite-`base` | `/humpad/` nur für `vite build` und `vite preview` (`vite.config.ts`); Dev-Server und Artefakt bleiben bei `/` |
-| Workflow | `.github/workflows/deploy.yml`, startet bei jedem Push auf `main` – jeder Push geht live |
-| `remote_path` | `/dist/humpad/` – niemals `/dist/`, `/` oder `.` (würde die Portfolio-Seite überschreiben); `delete_remote_files: false` nie ändern |
-| Secrets | `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` (gleiche Werte wie in `ThePanchuk/PanchukPort`), GitHub → Repo → Settings → Secrets and variables → Actions |
-| Screenshots | `portfolio/previews/humpad1.png` … `humpad5.png` (PNG, 1600 × 1000, 16:10; Bild 1 = Startansicht beim ersten Öffnen und Kartenbild). Der Schritt „Replace portfolio screenshots“ lädt sie nach `/dist/images/previews/` und löscht dort `humpad<Ziffer>.png`, die es im Repo nicht mehr gibt |
-
-- Nichts außerhalb von `/humpad/` beanspruchen: kein Service Worker, kein Manifest, kein `robots.txt` oder
-  `.well-known` für die Domain. Das Portfolio ist selbst eine PWA und öffnet Unterprojekte im selben Fenster.
-- Keine absoluten Pfade im Code (`/assets/…`, `fetch('/…')`); Worklets weiter als Blob-URL laden.
-- Kein Client-Routing, deshalb keine `.htaccess`.
-- `/dist/humpad/download/` gehört dem Desktop-Workflow (Installer + `latest.json`); der Deploy löscht dort nichts.
-- `localStorage` und IndexedDB teilt sich die Domain mit allen anderen Unterprojekten: Schlüssel bleiben mit
-  `humpad.` präfixiert, die Datenbank heißt `humpad`.
-- **Commit-Titel sind öffentlich:** Der Schritt „Export patch notes“ schreibt bei jedem Deploy die letzten
-  5 Commit-Titel nach `dist/patchnotes.json` (→ https://thepanchuk.com/humpad/patchnotes.json); die
-  Portfolio-Seite zeigt sie als Patch Notes und im Ticker, auch wenn das Repo privat ist. Erste Zeile daher
-  auf Englisch, kurz (< 80 Zeichen), für Nutzer verständlich und ohne Vertrauliches. Merges und Commits, die
-  mit `docs`, `readme`, `chore` oder `wip` beginnen oder `docs/…`, `CLAUDE` bzw. `AGENTS.md` erwähnen,
-  werden ausgefiltert – „Doku:“ dagegen nicht, reine Doku-Commits deshalb mit `docs:` beginnen.
-  `fetch-depth: 100` beim Checkout nicht entfernen.
-
-## Architektur (drei Schichten, strikt getrennt)
-
-- `src/model/` – reines TypeScript: Typen, Zeit (Ticks), Tonleitern, Schema-Prüfung,
-  reine Operationen in `ops/`. Kein React, kein Tone.
-- `src/state/` – Zustand-Stores (vanilla). `projectStore`: Projekt + Undo/Redo über
-  Immer-Patches (`dispatch(label, recipe, {coalesceKey})`, `begin/commit/cancel` für Ziehgesten).
-  `uiStore`: Auswahl, Werkzeug, Raster, Zoom … – nicht im Undo.
-- `src/audio/` – Tone.js. `engine.ts` gleicht den Graphen mit dem Projekt ab (nur lesend).
-  `scheduler.ts` plant alle 1/16 das nächste Fenster; `events.ts` ist die reine Ereignislogik
-  (Transport läuft linear ohne Tone-Loop, Wiederholungen berechnet `events.ts`).
-  Verspätete Ereignisse (Hauptthread hing) nie stapeln: `catchUp()` holt nur Restdauern nach; Vorlauf 0,1 s,
-  bei verdecktem Fenster 1 s; der Scheduler überspringt schon geplante Fenster (Tone verarbeitet sonst doppelt).
-  `instruments/registry.ts` = Kategorien + Preset-Liste, `presets.ts` = Klangdefinitionen,
-  `native.ts` = schlanke polyfone Stimmen aus direkten Web-Audio-Knoten je Note (rechnen wie Tone-Synths;
-  Tone-Stimmen kosten auch still Rechenzeit und ihr Anlegen blockiert den Hauptthread – nicht zurückwechseln),
-  `voices.ts` = Hüllen für einstimmige Tone-Synths (`synthVoice`, `strictStart` gegen gleiche Startzeiten) und
-  `lfsrNoiseVoice`. Last in Echtzeit messen: siehe docs/PROGRESS.md („Knackser“). Worklets nie über Tones
-  `addAudioWorkletModule` laden (nur ein Modul je Kontext) – `rawContext.audioWorklet.addModule`. Neues Preset = Eintrag in `presets.ts`
-  (Pegel auf ca. −22 dB RMS der Vorhör-Phrase angleichen). Wiedergabe: `PlayState` = Liste von
-  Clips, die ab Tick 0 laufen und sich je nach eigener Länge wiederholen.
-  Drums: `drums/kits.ts` beschreibt Kits als Daten (PieceSpec je Stimme), `drums/pieces.ts` baut sie;
-  Kits erscheinen in der Registry als Kategorie `drums` und sind normale Voices (Tonhöhe = Stimme).
-- `src/pitch/` – Summen → Noten: `analyze.ts` (pitchy-Messung, Schwellen/Gate, Rauschschätzung, Glättung),
-  `segment.ts` (Noten), `intonation.ts` (eigene Stimmung, Tonart-Schätzung), `convert.ts` (`measureHum` = teure
-  Messung einmal je Aufnahme, `interpretHum` = billige Auswertung mit Reglern `HumSettings`; Sekunden → Ticks, Latenz,
-  Quantisierung, Kurve), `calibrate.ts` (Klick-Messung) sind rein und getestet; `recorder.ts` (AudioWorklet-Aufnahme,
-  Datei-Dekodierung) braucht den Browser. Ablauf/Dialogzustand in `app/recording.ts` (Aufnahme → Prüfansicht
-  `ui/record/Review.tsx` → Spur). Test im Browser: `getUserMedia` durch einen Oszillator ersetzen
-  (siehe docs/PROGRESS.md, Etappe 4) – `__hp.recording` ist in der Test-Harness.
-- Zeitleiste: `model/ops/arrangement.ts` (Platzierungen: Fenster, Ereignisse, Schneiden, Trimmen, Strecken,
-  Clips verwalten), `audio/events.ts` (Modus `arrangement` mit Startmarke und Loop, Song-Abschnitte),
-  `ui/timeline/` (Canvas-Ansicht + Werkzeuge), `app/arrangeCommands.ts`. In Immer-Entwürfen kein
-  `structuredClone` verwenden (scheitert an Proxys) – `cloneClip()` nutzen.
-- Mixer/Effekte: `model/effects.ts` (Effekt-Beschreibungen als Daten), `model/ops/mixer.ts` (Lautstärke, Pan,
-  Effektkette, Automation, Fades), `audio/effects/builders.ts` (Tone-Bausteine), `ui/mixer/MixerView.tsx`,
-  `app/mixerCommands.ts`. Automation wirkt über den Fenster-Rückruf des Schedulers (`engine.automate`).
-- Loopstation: `loopstation/padLogic.ts` (rein: Wünsche, Taktgrenzen, Positionen, Performance), `model/ops/pads.ts`
-  (Pad-Liste), Engine-Modus `pads` (Taktgrenzen im Fenster-Rückruf `automate`), `app/padCommands.ts`
-  (Pads, Bänke, Live-Loop, Performance), `ui/pads/PadView.tsx`.
-- Export/Speichern: `export/render.ts` (Offline-Rendering mit eigener Hülle `offline()`, MP3 per LAME, nachgeladen),
-  `export/wav.ts`, `export/midi.ts` (Bereich + MIDI), `export/zip.ts` (für Artefakt-Downloads),
-  `persistence/fileio.ts` (`saveBinaryFile`), `persistence/autosave.ts` + `app/autosave.ts` (IndexedDB, letzte 10),
-  `app/exportCommands.ts`, `ui/export/`. Dynamische Imports im Browser-Test: nach HMR auf andere Modul-Instanzen achten.
-- `src/app/` – `singletons.ts` (Store-/Engine-Instanzen, React-Hooks), `commands.ts`
-  (alle Aktionen für UI, Tastatur, Test-Harness).
-- `src/ui/` – React-Komponenten; Step-Sequencer (`stepseq/`) ist DOM-basiert, Schritte = Sicht auf die
-  Noten eines Drum-Clips (`model/ops/steps.ts`, Vorlagen mit Menü-Gruppe in `model/drumPatterns.ts`). Piano-Roll zeichnet per Canvas (`pianoroll/view.ts` ist reine
-  Geometrie + Zeichnen, `PianoRoll.tsx` die Eingabe). `keyboard.ts` = zentrale Kürzel.
-- `src/persistence/` – JSON-Datei (File System Access API, Fallback Download).
-
-## Desktop-App (Windows + Mac, Electron)
-
-`desktop/` = Electron-Hülle um die unveränderte Web-App (eigene `package.json`, nicht im Deploy). Zweck: keine
-Browser-Drosselung, erhöhte Prozess-Priorität (Details und Messwerte: docs/PROGRESS.md „Desktop-App für Windows“).
-Handprüfungen: `docs/TESTPLAN.md`.
+## Commands
 
 ```bash
-node node_modules/vite/bin/vite.js build --mode desktop      # Web-App → desktop/app (base ./)
-cd desktop && npm install --legacy-peer-deps                  # einmalig; fehlt danach node_modules/electron/dist/electron.exe:
-node node_modules/electron/install.js                         #   Electron-Binary nachladen
-node_modules/electron/dist/electron.exe .                     # starten (in desktop/)
-HUMPAD_SELFTEST=out.json node_modules/electron/dist/electron.exe .   # Selbsttest → out.json + out.png (HUMPAD_THROTTLE=1 = wie Browser)
-CSC_IDENTITY_AUTO_DISCOVERY=false node node_modules/electron-builder/cli.js --win nsis --x64 --publish never
-                                                              # → desktop/release/HumPad-Setup-<version>.exe (unsigniert)
+npm run dev            # dev server on port 3050
+npm test               # unit tests (tests/ mirrors src/)
+npx tsc --noEmit       # type check only
+npm run build          # type check + production build → dist/
+npm run preview        # serve the production build
 ```
 
-- Seite lädt über `app://humpad/index.html` (`protocol.handle` in `main.cjs`); `?test` nur im Selbsttest.
-- `beforeunload` (ungespeichert) → `will-prevent-unload` zeigt eigene Rückfrage; sonst schließt das Fenster nie.
-- Weil das Fenster nie „hidden“ wird, bleibt der Scheduler-Vorlauf immer 0,1 s.
-- Version für den Installer: `desktop/package.json` → `version`.
-- macOS: App-Menü nur mit Cut/Copy/Paste/Select All (Undo macht `ui/keyboard.ts`), Mikrofon über
-  `systemPreferences.askForMediaAccess` + `NSMicrophoneUsageDescription`, `powerSaveBlocker` solange hörbar
-  (kein App Nap), Notsignatur (`identity: "-"`), Universal-DMG. Priorität lässt sich dort nicht anheben.
-  Bauen nur in der CI (kein Mac vorhanden).
-- **Downloads auf der Webseite:** `.github/workflows/desktop.yml` (nur Knopfdruck: Actions → „Desktop installers“
-  bzw. `GITHUB_TOKEN= gh workflow run desktop.yml --ref main`) baut Windows + Mac, testet die gepackte App
-  (`HUMPAD_FAKE_AUDIO=1`, `scripts/check-selftest.cjs`) und lädt per SFTP nach `/dist/humpad/download/`
-  (Installer, dann `latest.json`, dann alte Versionen löschen). Die Web-App (`app/desktopDownload.ts`,
-  `ui/desktop/DownloadDialog.tsx`) zeigt „Desktop app“ nur, wenn `download/latest.json` existiert – nie in der
-  Desktop-App oder im Artefakt. Neue Version = `version` in desktop/package.json erhöhen, pushen, Workflow starten.
-  Kosten: macOS-Minuten zählen zehnfach (ein Lauf ≈ 10 min Mac ≈ 100 Freiminuten).
+If `npm run …` picks up an old system Node, call the tools directly with a current `node`:
+`node node_modules/vitest/vitest.mjs run`, `node node_modules/typescript/bin/tsc --noEmit`,
+`node node_modules/vite/bin/vite.js build`.
 
-## Datenmodell (Kurzfassung, Details in `src/model/types.ts`)
+Test harness: open the app with `?test` (e.g. http://localhost:3050/?test) to get `window.__hp`
+(projectStore, uiStore, engine, cmd, `notes([[pitch,start,dur]])`, `reset()`, `clip()`, `recording`).
+After hot reload `__hp` may point at old store instances → reload the page.
+To test humming without a microphone, replace `navigator.mediaDevices.getUserMedia` with an oscillator stream
+(own `AudioContext` + `MediaStreamDestination`).
 
-Projekt { bpm, timeSig, key, tracks[], clips{}, arrangement[], pads[], loop, master }.
-Zeit in Ticks, **PPQ = 480** (1/16 = 120). Tempo immer in Viertelnoten.
-Clip gehört zu einer Spur (`trackId`), Länge in ganzen Takten (als Ticks gespeichert),
-Noten relativ zum Clip. Drums = Clips mit Noten (Pitch = GM-Drumnummer).
-Platzierung { clipId, start, offset, length } – Schneiden/Trimmen nicht-destruktiv,
-Strecken/Stauchen verändert den Clip.
+## Architecture (three layers, strictly separated)
 
-## Konventionen
+- `src/model/` – plain TypeScript: types, time (ticks), scales, schema checks, pure operations in `ops/`.
+  No React, no Tone.
+- `src/state/` – Zustand stores (vanilla). `projectStore`: project + undo/redo via Immer patches
+  (`dispatch(label, recipe, {coalesceKey})`, `begin/commit/cancel` for drag gestures). `uiStore`: selection,
+  tool, grid, zoom … – not part of undo.
+- `src/audio/` – Tone.js. `engine.ts` syncs the audio graph with the project (read only). `scheduler.ts` plans
+  the next window every 1/16; `events.ts` is the pure event logic (the transport runs linearly without a Tone
+  loop; repetitions are computed in `events.ts`). Never stack late events (main thread stalled): `catchUp()`
+  only plays remaining durations; look-ahead 0.1 s, 1 s when the window is hidden; the scheduler skips windows
+  it already planned. `instruments/registry.ts` = categories + preset list, `presets.ts` = sound definitions,
+  `native.ts` = lightweight polyphonic voices built from plain Web Audio nodes per note (Tone voices cost CPU
+  even when silent and block the main thread when created – do not switch back), `voices.ts` = wrappers for
+  monophonic Tone synths and `lfsrNoiseVoice`. Load worklets with `rawContext.audioWorklet.addModule`, never
+  with Tone's `addAudioWorkletModule` (only one module per context). New preset = entry in `presets.ts`
+  (level it to about −22 dB RMS of the preview phrase). Drums: `drums/kits.ts` describes kits as data,
+  `drums/pieces.ts` builds them; kits are normal voices in category `drums` (pitch = drum piece).
+- `src/pitch/` – humming → notes: `analyze.ts` (pitch detection with pitchy, gate, noise estimate, smoothing),
+  `segment.ts` (notes), `intonation.ts` (personal tuning, key estimate), `convert.ts` (`measureHum` = expensive
+  measurement once per take, `interpretHum` = cheap evaluation with the `HumSettings` sliders), `calibrate.ts`
+  (latency click) are pure and tested; `recorder.ts` needs a browser. Flow in `app/recording.ts`
+  (record → review `ui/record/Review.tsx` → track).
+- Timeline: `model/ops/arrangement.ts` (placements: cut, trim, stretch), `audio/events.ts` (arrangement mode
+  with start marker, loop, song sections), `ui/timeline/` (canvas view + tools), `app/arrangeCommands.ts`.
+  Never use `structuredClone` inside Immer drafts (fails on proxies) – use `cloneClip()`.
+- Mixer/effects: `model/effects.ts` (effects as data), `model/ops/mixer.ts` (volume, pan, effect chain,
+  automation, fades), `audio/effects/builders.ts`, `ui/mixer/MixerView.tsx`, `app/mixerCommands.ts`.
+- Loop station: `loopstation/padLogic.ts` (pure), `model/ops/pads.ts`, engine mode `pads`,
+  `app/padCommands.ts`, `ui/pads/PadView.tsx`.
+- Export/saving: `export/render.ts` (offline rendering with its own `offline()` wrapper, MP3 via LAME loaded on
+  demand), `export/wav.ts`, `export/midi.ts`, `export/zip.ts`, `persistence/fileio.ts`, autosave in IndexedDB
+  (`persistence/autosave.ts`, `app/autosave.ts`, last 10), `app/exportCommands.ts`, `ui/export/`.
+- `src/app/` – `singletons.ts` (store/engine instances, React hooks), `commands.ts` (every action for UI,
+  keyboard and test harness).
+- `src/ui/` – React components. The step sequencer (`stepseq/`) is DOM based (steps = view on a drum clip's
+  notes, patterns in `model/drumPatterns.ts`); the piano roll draws on a canvas (`pianoroll/view.ts` geometry +
+  drawing, `PianoRoll.tsx` input). `keyboard.ts` = all shortcuts.
 
-- UI-Texte (Beschriftungen, Tooltips, Statuszeile, Undo-Labels, Fehlermeldungen, Canvas-Texte): Englisch.
-  Zahlen mit Punkt, `30%` ohne Leerzeichen, Tasten als Ctrl/Shift/Del/Page Up. Notennamen englisch (B statt H), MIDI 60 = C4.
-- Kommentare, Tests, Doku: Deutsch. Bezeichner: Englisch.
-- Jede Projektänderung über `dispatch` (bzw. `commands.ts`) – nie den Store direkt setzen.
-- Modell-Operationen sind reine Funktionen und bekommen Unit-Tests in `tests/` (spiegelt `src/`).
-- Keine Samples/Assets: alle Klänge synthetisch, Icons als eigene SVG-Pfade.
-- Neue Laufzeit-Abhängigkeiten nur nach Prüfung von Version und Lizenz (Tabelle in `docs/PLAN.md`).
-- Tastenkürzel nur in `ui/keyboard.ts`; Eingabefelder haben Vorrang (`isTypingTarget`).
-- Nach jeder Etappe: Tests, Typprüfung, Build, Browser-Check, `docs/PROGRESS.md`, lokaler Commit,
-  dann auf Feedback warten. Lokal committen; GitHub-Repo `ThePanchuk/HumPad` (privat, Branch `main`) – pushen nur auf Wunsch, `gh` mit leerem `GITHUB_TOKEN`.
+## Data model (short, details in `src/model/types.ts`)
+
+Project { bpm, timeSig, key, tracks[], clips{}, arrangement[], pads[], loop, master }.
+Time in ticks, **PPQ = 480** (1/16 = 120). Tempo always in quarter notes. A clip belongs to a track
+(`trackId`), its length is whole bars (stored as ticks), notes are relative to the clip. Drums = clips with
+notes (pitch = GM drum number). Placement { clipId, start, offset, length } – cutting/trimming is
+non-destructive, stretching changes the clip. Project files are JSON (`*.humpad.json`).
+
+## Desktop app (Electron, optional)
+
+`desktop/` wraps the unchanged web app (own `package.json`, not part of the web build). Purpose: no browser
+throttling, higher process priority.
+
+```bash
+npx vite build --mode desktop                 # web app → desktop/app (base ./)
+cd desktop && npm install --legacy-peer-deps  # once; if node_modules/electron/dist is missing:
+node node_modules/electron/install.js         #   download the Electron binary
+npx electron .                                # start (inside desktop/)
+CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --win nsis --x64 --publish never
+                                              # → desktop/release/HumPad-Setup-<version>.exe (unsigned)
+```
+
+The page loads from `app://humpad/index.html` (`protocol.handle` in `main.cjs`). Self test:
+`HUMPAD_SELFTEST=out.json` (+ `HUMPAD_FAKE_AUDIO=1` without a sound card) writes a report and a screenshot.
+Mac builds need a Mac (`--mac dmg --universal`); `.github/workflows/desktop.yml` shows the full recipe.
+Ready-made installers: https://thepanchuk.com (HumPad → Download).
+
+## Conventions
+
+- UI text (labels, tooltips, status line, undo labels, errors, canvas text): **English**. Numbers with a dot,
+  `30%` without a space, keys as Ctrl/Shift/Del/Page Up. Note names in English (B, not H), MIDI 60 = C4.
+- Identifiers in English. Existing comments, tests and docs are German – keep the language of the file you edit.
+- Every project change goes through `dispatch` (or `commands.ts`) – never set the store directly.
+- Model operations are pure functions with unit tests in `tests/` (mirrors `src/`).
+- No samples or binary assets: every sound is synthetic, icons are own SVG paths.
+- New runtime dependencies only after checking version and licence (table in `docs/PLAN.md`); the project is
+  GPL-3.0, the MP3 encoder is LGPL.
+- Shortcuts only in `ui/keyboard.ts`; text fields win (`isTypingTarget`).
+- Storage keys stay prefixed `humpad.`, the IndexedDB database is called `humpad`; no absolute paths in code
+  (`/assets/…`, `fetch('/…')`), because the web build runs under a sub-path.
+- After each change: `npm test`, type check, build, and a look in the browser.

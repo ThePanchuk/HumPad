@@ -6,3 +6,6 @@ artifact/
 desktop/node_modules/
 desktop/app/
 desktop/release/
+
+# lokale Startkonfiguration (Pfade dieses Rechners)
+.claude/launch.json

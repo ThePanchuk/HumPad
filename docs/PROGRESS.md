@@ -9,6 +9,17 @@
 - Pad-Ansicht: Arrangement schweigt, Takt und Tempo laufen weiter.
 - MP3: LGPL-Encoder (`@breezystack/lamejs`) ist ok, wird erst beim Export nachgeladen.
 
+## Öffentlich + Download über die Portfolio-Seite (20.12.2026)
+
+- Repo `ThePanchuk/HumPad` ist öffentlich, Lizenz **GPL-3.0** (`LICENSE`, auch `desktop/package.json`).
+- Der Knopf „Desktop app“ samt Dialog ist aus der Web-App entfernt (`app/desktopDownload.ts`,
+  `ui/desktop/DownloadDialog.tsx` und Test gelöscht). Die Installer bietet jetzt die Portfolio-Seite an
+  (thepanchuk.com → HumPad → Knöpfe „GitHub“ und „Download“ mit Wahl Windows/macOS); sie liest weiter
+  `/humpad/download/latest.json` aus `desktop.yml`.
+- `CLAUDE.md` ist jetzt eine englische Anleitung für alle, die das Repo mit Claude benutzen; die
+  Betreiber-Notizen (Deploy, Node-Falle, Artefakt, Push-Regeln) stehen in `docs/MAINTAINER.md`.
+  `README.md` neu. `.claude/launch.json` ist nur noch lokal (enthielt Pfade dieses Rechners).
+
 ## Mehr Beat-Vorlagen, nach Stil gruppiert (10.11.2026)
 
 - 12 neue Vorlagen in `model/drumPatterns.ts`, jetzt 19 insgesamt:
