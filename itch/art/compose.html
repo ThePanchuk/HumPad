@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HumPad itch.io art</title>
+<!--
+  Builds the itch.io page images. One image per URL parameter, rendered headless at the exact size:
+    compose.html?img=banner      960 × 240, transparent  → itch/images/logo-banner.png
+    compose.html?img=cover       630 × 500               → itch/images/cover-630x500.png
+    compose.html?img=embed       1280 × 800              → itch/images/embed-bg.png
+    compose.html?img=background  2560 × 1440             → itch/images/page-background.png
+    compose.html?img=devlog      1280 × 640              → itch/images/devlog-header.png
+  See itch/PAGE.md ("Bilder neu erzeugen"). Only local system fonts (Segoe UI), no network.
+-->
+<style>
+  :root { --bg:#101216; --panel:#181b21; --line:#2a2f39; --text:#e6e9ef; --muted:#8d95a5;
+          --accent:#f5a524; --ink:#14161b; --blue:#4fb3ff; --green:#7bd96a; --pink:#ff6fa8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text); }
+  .stage { position: relative; overflow: hidden; }
+  .logo { display: flex; align-items: center; gap: .32em; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .logo svg { width: 1.08em; height: 1.08em; flex: none; filter: drop-shadow(0 .05em .12em rgba(0,0,0,.45)); }
+  .logo .w { text-shadow: 0 .04em .14em rgba(0,0,0,.55); }
+  .logo .w b { color: var(--accent); font-weight: 800; }
+  .tag { font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .shot { position: absolute; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06); }
+  .shot img { display: block; }
+  .chips { display: flex; gap: 10px; }
+  .chip { padding: 6px 14px; border-radius: 999px; background: rgba(24,27,33,.92); border: 1px solid var(--line);
+          font-weight: 600; font-size: 15px; color: var(--text); }
+  .chip.on { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+  canvas { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<template id="icon">
+  <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#f5a524"/>
+    <path d="M5 18c3 0 3-6 6-6s3 9 6 9 3-12 6-12 2 6 4 6" fill="none" stroke="#14161b" stroke-width="3" stroke-linecap="round"/></svg>
+</template>
+<div id="root"></div>
+<script>
+const img = new URLSearchParams(location.search).get('img') || 'cover';
+const root = document.getElementById('root');
+const icon = document.getElementById('icon').innerHTML;
+const logo = (size) => `<div class="logo" style="font-size:${size}px">${icon}<span class="w">Hum<b>Pad</b></span></div>`;
+
+// Piano-roll-like field of notes with a glowing hum curve; used behind several images.
+function noteField(c, w, h, { density = 1, alpha = 1, curve = true, clearCenter = 0, seed = 7 } = {}) {
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  let s = seed;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const row = Math.round(h / 48), beat = Math.round(row * 2.4);
+  g.globalAlpha = alpha;
+  // rows and beat lines
+  for (let y = 0, i = 0; y < h; y += row, i++) {
+    g.fillStyle = [1, 3, 6, 8, 10].includes(i % 12) ? 'rgba(255,255,255,0.018)' : 'rgba(255,255,255,0.035)';
+    g.fillRect(0, y, w, row - 1);
+  }
+  for (let x = 0, i = 0; x < w; x += beat, i++) {
+    g.fillStyle = i % 4 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.035)';
+    g.fillRect(x, 0, i % 4 === 0 ? 2 : 1, h);
+  }
+  // notes: three "tracks" in their colours, melodic contour
+  const tracks = [['#f5a524', 0.30], ['#4fb3ff', 0.62], ['#7bd96a', 0.82]];
+  for (const [col, base] of tracks) {
+    let x = Math.floor(rnd() * 2) * beat;
+    let r = Math.round(h * base / row);
+    while (x < w) {
+      const len = [1, 1, 2, 2, 3, 4][Math.floor(rnd() * 6)] * beat / 2;
+      r += Math.round((rnd() - 0.5) * 5);
+      r = Math.max(1, Math.min(Math.floor(h / row) - 2, r));
+      const y = r * row;
+      const cx = x + len / 2;
+      const fade = clearCenter ? Math.min(1, Math.abs(cx - w / 2) / clearCenter) ** 2 : 1;
+      if (rnd() < 0.78 * density) {
+        g.globalAlpha = alpha * fade;
+        g.fillStyle = col;
+        roundRect(g, x + 1, y + 1, len - 3, row - 3, 4); g.fill();
+        g.fillStyle = 'rgba(0,0,0,0.25)';
+        g.fillRect(x + len - 6, y + 3, 2, row - 7);
+      }
+      x += len;
+    }
+  }
+  g.globalAlpha = 1;
+  if (curve) {
+    // the hum: a wobbly pitch line in orange with glow
+    g.lineWidth = Math.max(3, h / 260); g.lineCap = 'round';
+    g.shadowColor = 'rgba(245,165,36,0.9)'; g.shadowBlur = h / 40;
+    g.strokeStyle = 'rgba(255,200,110,0.95)';
+    g.beginPath();
+    for (let x = -20; x <= w + 20; x += 6) {
+      const t = x / w;
+      const y = h * (0.47 + 0.11 * Math.sin(t * 9.4) + 0.05 * Math.sin(t * 23 + 1) + 0.012 * Math.sin(t * 140));
+      x < 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.stroke();
+    g.shadowBlur = 0;
+  }
+}
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+const sizes = { banner: [960, 240], cover: [630, 500], embed: [1280, 800], background: [2560, 1440], devlog: [1280, 640] };
+const [W, H] = sizes[img];
+document.documentElement.style.width = W + 'px';
+
+if (img === 'banner') {
+  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
+    ${logo(132)}
+    <div class="tag" style="font-size:22px;color:#c9cfdb;text-shadow:0 2px 8px rgba(0,0,0,.8)">Hum a melody &middot; get a song</div></div>`;
+}
+
+if (img === 'cover') {
+  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;background:radial-gradient(ellipse at 50% 30%,#2a2113 0%,#101216 62%)">
+    <canvas id="c"></canvas>
+    <div class="shot" style="left:130px;top:215px;width:560px;height:330px;transform:rotate(-7deg);opacity:.95">
+      <img src="../screenshots/1-piano-roll.png" style="width:1300px;margin:-390px 0 0 -230px"></div>
+    <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,18,22,.0) 0%,rgba(16,18,22,.0) 40%,rgba(16,18,22,.75) 100%)"></div>
+    <div style="position:absolute;left:0;right:0;top:46px;display:flex;flex-direction:column;align-items:center;gap:12px">
+      ${logo(96)}
+      <div style="font-size:27px;font-weight:700;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8)">Hum a melody. Get a song.</div>
+    </div>
+    <div class="chips" style="position:absolute;left:24px;bottom:22px">
+      <span class="chip on">Free</span><span class="chip">Browser</span><span class="chip">Windows</span><span class="chip">macOS</span><span class="chip">Open source</span></div>
+  </div>`;
+  noteField(document.getElementById('c'), W, H, { alpha: 0.55, curve: true, seed: 11 });
+}
+
+if (img === 'embed') {
+  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;background:#101216">
+    <img src="../screenshots/3-timeline.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(6px) brightness(.35) saturate(1.2)">
+    <canvas id="c" style="opacity:.55"></canvas>
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(16,18,22,.2),rgba(16,18,22,.85) 75%)"></div>
+    <div style="position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center">${logo(150)}</div>
+    <div style="position:absolute;left:0;right:0;top:520px;text-align:center" class="tag"><span style="font-size:26px;color:#d6dbe5">Hum a melody &middot; get a song</span></div>
+    <div style="position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:18px;color:#8d95a5">Best in Chrome or Edge on a desktop computer &middot; allow the microphone to hum</div>
+  </div>`;
+  noteField(document.getElementById('c'), W, H, { alpha: 0.6, curve: true, density: 0.6, seed: 3 });
+}
+
+if (img === 'background') {
+  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;background:#101216"><canvas id="c"></canvas>
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(16,18,22,0) 0%,rgba(16,18,22,.55) 30%,rgba(16,18,22,.92) 38%,rgba(16,18,22,.92) 62%,rgba(16,18,22,.55) 70%,rgba(16,18,22,0) 100%),linear-gradient(180deg,rgba(16,18,22,0) 55%,#101216 100%)"></div></div>`;
+  noteField(document.getElementById('c'), W, H, { alpha: 0.75, curve: true, seed: 5 });
+}
+
+if (img === 'devlog') {
+  root.innerHTML = `<div class="stage" style="width:${W}px;height:${H}px;background:radial-gradient(ellipse at 50% 40%,#2a2113 0%,#101216 65%)">
+    <canvas id="c"></canvas>
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(16,18,22,.55),rgba(16,18,22,0) 60%)"></div>
+    <div style="position:absolute;left:0;right:0;top:170px;display:flex;flex-direction:column;align-items:center;gap:26px">
+      ${logo(150)}
+      <div style="font-size:40px;font-weight:700;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.9)">Now on itch.io &middot; browser + desktop</div>
+    </div>
+  </div>`;
+  noteField(document.getElementById('c'), W, H, { alpha: 0.7, curve: true, seed: 19 });
+}
+</script>
+</body>
+</html>

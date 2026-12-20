@@ -1,0 +1,70 @@
+name: Release to itch.io
+
+# Puts HumPad on https://thepanchuk.itch.io/humpad – only for a version tag (git tag v0.2.0 && git push origin v0.2.0)
+# or by hand (Actions → "Release to itch.io" → Run workflow). Pushes to main still go to thepanchuk.com alone.
+#   channel html5   : browser version, built here with relative paths (scripts/build-itch.mjs)
+#   channel windows : the installer that desktop.yml put on thepanchuk.com/humpad/download/
+#   channel mac     : the DMG from the same place
+# So run desktop.yml first when the desktop app changed. Secret: BUTLER_API_KEY (itch.io → Settings → API keys).
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  itch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🚚 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 📦 Install Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: 🏗️ Build itch.io version (relative paths)
+        run: node scripts/build-itch.mjs --no-zip
+
+      - name: 💿 Fetch the desktop installers from thepanchuk.com
+        run: |
+          base=https://thepanchuk.com/humpad/download
+          curl -fsSL "$base/latest.json" -o latest.json
+          cat latest.json
+          for os in windows mac; do
+            file=$(jq -r ".$os.file" latest.json)
+            size=$(jq -r ".$os.size" latest.json)
+            mkdir -p "installers/$os"
+            curl -fsSL "$base/$file" -o "installers/$os/$file"
+            got=$(stat -c %s "installers/$os/$file")
+            [ "$got" = "$size" ] || { echo "$file: $got bytes, expected $size"; exit 1; }
+          done
+          echo "DESKTOP_VERSION=$(jq -r .version latest.json)" >> "$GITHUB_ENV"
+          ls -laR installers
+
+      - name: 🧈 Install butler (itch.io's upload tool, straight from itch.io)
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          echo "$RUNNER_TEMP/butler" >> "$GITHUB_PATH"
+          rm butler.zip
+
+      - name: 🚀 Push to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          butler -V
+          version=$(node -p "require('./package.json').version")
+          # channel "html5": itch.io treats the upload as the browser version
+          butler push dist-itch thepanchuk/humpad:html5 --userversion "$version"
+          # single files: itch.io offers them as they are (setup .exe, .dmg)
+          butler push installers/windows/*.exe thepanchuk/humpad:windows --userversion "$DESKTOP_VERSION"
+          butler push installers/mac/*.dmg thepanchuk/humpad:mac --userversion "$DESKTOP_VERSION"

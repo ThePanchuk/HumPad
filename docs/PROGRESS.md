@@ -489,3 +489,10 @@ Offen / bekannt:
 - `npm run …` nutzt das System-Node 18 → scheitert. Abhilfe: Node-Update oder fnm-Node direkt (siehe CLAUDE.md).
 - Notennamen immer mit ♯ (auch in b-Tonarten).
 - Anschlagstärke ist im Modell, aber in Etappe 1 noch nicht editierbar (kommt mit Step-Sequencer/Velocity-Leiste).
+
+## itch.io-Veröffentlichung vorbereitet (2026-12-20)
+
+- Seite, Beschreibung, Theme und erster Devlog in `itch/` (PAGE.md, DEVLOG.md, Bilder aus `itch/art/compose.html`).
+- Browser-Build für itch.io: `node scripts/build-itch.mjs` (Vite-Modus `itch`, relative Pfade, ZIP nach `itch-build/`).
+- `.github/workflows/itch.yml`: bei Tag `v*` oder per Knopfdruck Browser-Version + Installer per butler auf itch.io.
+- Ablauf und Regeln in `docs/MAINTAINER.md`, Abschnitt „itch.io“.

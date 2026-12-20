@@ -94,3 +94,21 @@ Einschalten nach der Zusage:
 
 Signiert wird nur der Installer, nicht die App-Datei darin. SmartScreen warnt anfangs trotzdem, bis der Herausgeber
 „SignPath Foundation“ genug Downloads gesammelt hat – die Meldung nennt dann aber einen Herausgeber.
+
+## itch.io
+
+Seit 2026-12-20 auch auf https://thepanchuk.itch.io/humpad (Nutzer `ThePanchuk`, Klassifizierung „Tools“), Aufbau wie
+ZombieDoc/Kugelblitz: Browser-Version plus Downloads. Alle Feldwerte, Beschreibung und Theme in `itch/PAGE.md`,
+erster Devlog in `itch/DEVLOG.md`, Bilder in `itch/images/` und `itch/screenshots/` (Quelle: `itch/art/compose.html`).
+
+- Browser-Build: `node scripts/build-itch.mjs` → `dist-itch/` (Vite-Modus `itch`, relative Pfade) und
+  `itch-build/humpad-html.zip` für den Upload von Hand. Beide Ordner sind git-ignoriert.
+- `.github/workflows/itch.yml` läuft nur bei Versions-Tags `v*` oder per Knopfdruck
+  (`GITHUB_TOKEN= gh workflow run itch.yml -R ThePanchuk/HumPad --ref main`): baut die Browser-Version und schiebt sie
+  per butler in den Kanal `html5`, holt die Installer laut `latest.json` von thepanchuk.com/humpad/download/ und schiebt
+  sie in die Kanäle `windows` und `mac`. Bei neuer Desktop-Version also erst `desktop.yml`, dann `itch.yml`.
+- Secret `BUTLER_API_KEY` (itch.io → Settings → API keys) muss im Repo gesetzt sein.
+- Release: `version` in `package.json` erhöhen, pushen, dann `git tag vX.Y.Z && git push origin vX.Y.Z`
+  (erstes Release: v0.2.0). Tags nur auf Wunsch des Nutzers pushen.
+- Jedes itch.io-Release bekommt einen englischen Devlog (Stil wie `itch/DEVLOG.md`), gepostet erst nach Freigabe des
+  Textes durch den Nutzer. itch.io hat dafür keine API: im Browser über die Projektseite → Devlog.
