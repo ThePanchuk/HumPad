@@ -1,8 +1,8 @@
 name: Desktop installers (Windows + Mac)
 
 # Nur auf Knopfdruck (Actions → „Desktop installers“ → Run workflow): baut die Installer, testet die gepackte App
-# und lädt sie nach thepanchuk.com/humpad/download/. Die Webseite zeigt den Knopf „Desktop app“, sobald dort
-# latest.json liegt. macOS-Minuten zählen bei privaten Repos zehnfach – deshalb kein Lauf bei jedem Push.
+# und lädt sie nach thepanchuk.com/humpad/download/. Die Portfolio-Seite (thepanchuk.com, Knopf „Download“ bei
+# HumPad) liest latest.json und bietet die Installer an. Kein Lauf bei jedem Push – Installer nur für Versionen.
 
 on:
   workflow_dispatch:
